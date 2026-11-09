@@ -1,0 +1,1016 @@
+{
+ "agilite": [
+  {
+   "si": {
+    "vitesse_chgt": "faible",
+    "distance_dep": "faible",
+    "temps_reaction": "rapide"
+   },
+   "alors": "faible"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "faible",
+    "distance_dep": "faible",
+    "temps_reaction": "moyen"
+   },
+   "alors": "faible"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "faible",
+    "distance_dep": "faible",
+    "temps_reaction": "lent"
+   },
+   "alors": "faible"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "faible",
+    "distance_dep": "moyen",
+    "temps_reaction": "rapide"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "faible",
+    "distance_dep": "moyen",
+    "temps_reaction": "moyen"
+   },
+   "alors": "faible"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "faible",
+    "distance_dep": "moyen",
+    "temps_reaction": "lent"
+   },
+   "alors": "faible"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "faible",
+    "distance_dep": "fort",
+    "temps_reaction": "rapide"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "faible",
+    "distance_dep": "fort",
+    "temps_reaction": "moyen"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "faible",
+    "distance_dep": "fort",
+    "temps_reaction": "lent"
+   },
+   "alors": "faible"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "moyen",
+    "distance_dep": "faible",
+    "temps_reaction": "rapide"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "moyen",
+    "distance_dep": "faible",
+    "temps_reaction": "moyen"
+   },
+   "alors": "faible"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "moyen",
+    "distance_dep": "faible",
+    "temps_reaction": "lent"
+   },
+   "alors": "faible"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "moyen",
+    "distance_dep": "moyen",
+    "temps_reaction": "rapide"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "moyen",
+    "distance_dep": "moyen",
+    "temps_reaction": "moyen"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "moyen",
+    "distance_dep": "moyen",
+    "temps_reaction": "lent"
+   },
+   "alors": "faible"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "moyen",
+    "distance_dep": "fort",
+    "temps_reaction": "rapide"
+   },
+   "alors": "fort"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "moyen",
+    "distance_dep": "fort",
+    "temps_reaction": "moyen"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "moyen",
+    "distance_dep": "fort",
+    "temps_reaction": "lent"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "fort",
+    "distance_dep": "faible",
+    "temps_reaction": "rapide"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "fort",
+    "distance_dep": "faible",
+    "temps_reaction": "moyen"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "fort",
+    "distance_dep": "faible",
+    "temps_reaction": "lent"
+   },
+   "alors": "faible"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "fort",
+    "distance_dep": "moyen",
+    "temps_reaction": "rapide"
+   },
+   "alors": "fort"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "fort",
+    "distance_dep": "moyen",
+    "temps_reaction": "moyen"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "fort",
+    "distance_dep": "moyen",
+    "temps_reaction": "lent"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "fort",
+    "distance_dep": "fort",
+    "temps_reaction": "rapide"
+   },
+   "alors": "fort"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "fort",
+    "distance_dep": "fort",
+    "temps_reaction": "moyen"
+   },
+   "alors": "fort"
+  },
+  {
+   "si": {
+    "vitesse_chgt": "fort",
+    "distance_dep": "fort",
+    "temps_reaction": "lent"
+   },
+   "alors": "moyen"
+  }
+ ],
+ "acceleration": [
+  {
+   "si": {
+    "acc_0_5": "faible",
+    "acc_0_10": "faible"
+   },
+   "alors": "faible"
+  },
+  {
+   "si": {
+    "acc_0_5": "faible",
+    "acc_0_10": "moyen"
+   },
+   "alors": "faible"
+  },
+  {
+   "si": {
+    "acc_0_5": "faible",
+    "acc_0_10": "fort"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "acc_0_5": "moyen",
+    "acc_0_10": "faible"
+   },
+   "alors": "faible"
+  },
+  {
+   "si": {
+    "acc_0_5": "moyen",
+    "acc_0_10": "moyen"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "acc_0_5": "moyen",
+    "acc_0_10": "fort"
+   },
+   "alors": "fort"
+  },
+  {
+   "si": {
+    "acc_0_5": "fort",
+    "acc_0_10": "faible"
+   },
+   "alors": "moyen"
+  },
+  {
+   "si": {
+    "acc_0_5": "fort",
+    "acc_0_10": "moyen"
+   },
+   "alors": "fort"
+  },
+  {
+   "si": {
+    "acc_0_5": "fort",
+    "acc_0_10": "fort"
+   },
+   "alors": "fort"
+  }
+ ],
+ "niveau": [
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "faible",
+    "agilite": "faible",
+    "dribble": "faible"
+   },
+   "alors": "niveau1"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "faible",
+    "agilite": "faible",
+    "dribble": "moyen"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "faible",
+    "agilite": "faible",
+    "dribble": "fort"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "faible",
+    "agilite": "moyen",
+    "dribble": "faible"
+   },
+   "alors": "niveau1"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "faible",
+    "agilite": "moyen",
+    "dribble": "moyen"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "faible",
+    "agilite": "moyen",
+    "dribble": "fort"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "faible",
+    "agilite": "fort",
+    "dribble": "faible"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "faible",
+    "agilite": "fort",
+    "dribble": "moyen"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "faible",
+    "agilite": "fort",
+    "dribble": "fort"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "moyen",
+    "agilite": "faible",
+    "dribble": "faible"
+   },
+   "alors": "niveau1"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "moyen",
+    "agilite": "faible",
+    "dribble": "moyen"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "moyen",
+    "agilite": "faible",
+    "dribble": "fort"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "moyen",
+    "agilite": "moyen",
+    "dribble": "faible"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "moyen",
+    "agilite": "moyen",
+    "dribble": "moyen"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "moyen",
+    "agilite": "moyen",
+    "dribble": "fort"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "moyen",
+    "agilite": "fort",
+    "dribble": "faible"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "moyen",
+    "agilite": "fort",
+    "dribble": "moyen"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "moyen",
+    "agilite": "fort",
+    "dribble": "fort"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "fort",
+    "agilite": "faible",
+    "dribble": "faible"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "fort",
+    "agilite": "faible",
+    "dribble": "moyen"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "fort",
+    "agilite": "faible",
+    "dribble": "fort"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "fort",
+    "agilite": "moyen",
+    "dribble": "faible"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "fort",
+    "agilite": "moyen",
+    "dribble": "moyen"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "fort",
+    "agilite": "moyen",
+    "dribble": "fort"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "fort",
+    "agilite": "fort",
+    "dribble": "faible"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "fort",
+    "agilite": "fort",
+    "dribble": "moyen"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "faible",
+    "acceleration": "fort",
+    "agilite": "fort",
+    "dribble": "fort"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "faible",
+    "agilite": "faible",
+    "dribble": "faible"
+   },
+   "alors": "niveau1"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "faible",
+    "agilite": "faible",
+    "dribble": "moyen"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "faible",
+    "agilite": "faible",
+    "dribble": "fort"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "faible",
+    "agilite": "moyen",
+    "dribble": "faible"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "faible",
+    "agilite": "moyen",
+    "dribble": "moyen"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "faible",
+    "agilite": "moyen",
+    "dribble": "fort"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "faible",
+    "agilite": "fort",
+    "dribble": "faible"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "faible",
+    "agilite": "fort",
+    "dribble": "moyen"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "faible",
+    "agilite": "fort",
+    "dribble": "fort"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "moyen",
+    "agilite": "faible",
+    "dribble": "faible"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "moyen",
+    "agilite": "faible",
+    "dribble": "moyen"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "moyen",
+    "agilite": "faible",
+    "dribble": "fort"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "moyen",
+    "agilite": "moyen",
+    "dribble": "faible"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "moyen",
+    "agilite": "moyen",
+    "dribble": "moyen"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "moyen",
+    "agilite": "moyen",
+    "dribble": "fort"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "moyen",
+    "agilite": "fort",
+    "dribble": "faible"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "moyen",
+    "agilite": "fort",
+    "dribble": "moyen"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "moyen",
+    "agilite": "fort",
+    "dribble": "fort"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "fort",
+    "agilite": "faible",
+    "dribble": "faible"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "fort",
+    "agilite": "faible",
+    "dribble": "moyen"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "fort",
+    "agilite": "faible",
+    "dribble": "fort"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "fort",
+    "agilite": "moyen",
+    "dribble": "faible"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "fort",
+    "agilite": "moyen",
+    "dribble": "moyen"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "fort",
+    "agilite": "moyen",
+    "dribble": "fort"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "fort",
+    "agilite": "fort",
+    "dribble": "faible"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "fort",
+    "agilite": "fort",
+    "dribble": "moyen"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "moyen",
+    "acceleration": "fort",
+    "agilite": "fort",
+    "dribble": "fort"
+   },
+   "alors": "niveau6"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "faible",
+    "agilite": "faible",
+    "dribble": "faible"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "faible",
+    "agilite": "faible",
+    "dribble": "moyen"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "faible",
+    "agilite": "faible",
+    "dribble": "fort"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "faible",
+    "agilite": "moyen",
+    "dribble": "faible"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "faible",
+    "agilite": "moyen",
+    "dribble": "moyen"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "faible",
+    "agilite": "moyen",
+    "dribble": "fort"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "faible",
+    "agilite": "fort",
+    "dribble": "faible"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "faible",
+    "agilite": "fort",
+    "dribble": "moyen"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "faible",
+    "agilite": "fort",
+    "dribble": "fort"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "moyen",
+    "agilite": "faible",
+    "dribble": "faible"
+   },
+   "alors": "niveau2"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "moyen",
+    "agilite": "faible",
+    "dribble": "moyen"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "moyen",
+    "agilite": "faible",
+    "dribble": "fort"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "moyen",
+    "agilite": "moyen",
+    "dribble": "faible"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "moyen",
+    "agilite": "moyen",
+    "dribble": "moyen"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "moyen",
+    "agilite": "moyen",
+    "dribble": "fort"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "moyen",
+    "agilite": "fort",
+    "dribble": "faible"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "moyen",
+    "agilite": "fort",
+    "dribble": "moyen"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "moyen",
+    "agilite": "fort",
+    "dribble": "fort"
+   },
+   "alors": "niveau6"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "fort",
+    "agilite": "faible",
+    "dribble": "faible"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "fort",
+    "agilite": "faible",
+    "dribble": "moyen"
+   },
+   "alors": "niveau4"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "fort",
+    "agilite": "faible",
+    "dribble": "fort"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "fort",
+    "agilite": "moyen",
+    "dribble": "faible"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "fort",
+    "agilite": "moyen",
+    "dribble": "moyen"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "fort",
+    "agilite": "moyen",
+    "dribble": "fort"
+   },
+   "alors": "niveau6"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "fort",
+    "agilite": "fort",
+    "dribble": "faible"
+   },
+   "alors": "niveau3"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "fort",
+    "agilite": "fort",
+    "dribble": "moyen"
+   },
+   "alors": "niveau5"
+  },
+  {
+   "si": {
+    "vitesse_max": "fort",
+    "acceleration": "fort",
+    "agilite": "fort",
+    "dribble": "fort"
+   },
+   "alors": "niveau6"
+  }
+ ]
+}
