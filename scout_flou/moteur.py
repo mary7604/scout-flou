@@ -40,14 +40,20 @@ def fuzzifier(x, var):
     return {t: trapeze(x, *p) for t, p in var["termes"].items()}
 
 
-def defuzzifier(var, forces):
-    """Étape 4 : centre de gravité de la zone agrégée."""
+def courbe_agregee(var, forces):
+    """Zone agrégée : max des termes coupés à leur force. Renvoie (xs, mu)."""
     xs = np.linspace(var["min"], var["max"], 501)
     mu = np.zeros_like(xs)
     for t, f in forces.items():
         if f > 0:
             courbe = [trapeze(x, *var["termes"][t]) for x in xs]
             mu = np.maximum(mu, np.minimum(f, courbe))
+    return xs, mu
+
+
+def defuzzifier(var, forces):
+    """Étape 4 : centre de gravité de la zone agrégée."""
+    xs, mu = courbe_agregee(var, forces)
     return float((xs * mu).sum() / mu.sum()) if mu.sum() > 0 else None
 
 
