@@ -4,8 +4,64 @@ import streamlit as st
 import matplotlib.pyplot as plt
 import moteur as m
 
+import base64
+from pathlib import Path
+
+RACINE = Path(__file__).parent
+
+
+def img_src(ref):
+    """Photo d'un joueur : lien https ou fichier de assets/photos (sinon None)."""
+    if not isinstance(ref, str) or not ref.strip():
+        return None
+    if ref.startswith("http"):
+        return ref
+    p = RACINE / "assets" / "photos" / ref
+    if p.is_file():
+        ext = p.suffix[1:].lower().replace("jpg", "jpeg")
+        return f"data:image/{ext};base64," + base64.b64encode(p.read_bytes()).decode()
+    return None
+
+
+def avatar(nom, photo, t=96):
+    src = img_src(photo)
+    if src:
+        return (f'<img src="{src}" style="width:{t}px;height:{t}px;border-radius:50%;object-fit:cover;'
+                f'object-position:center top;border:3px solid #B7D96C">')
+    ini = "".join(w[0] for w in str(nom).split()[:2]).upper()
+    return (f'<div style="width:{t}px;height:{t}px;border-radius:50%;background:#163B32;color:#B7D96C;'
+            f'display:flex;align-items:center;justify-content:center;font-weight:700;font-size:{int(t * .36)}px;'
+            f'border:3px solid #B7D96C">{ini}</div>')
+
+
+import json
+import urllib.parse
+import urllib.request
+
+
+@st.cache_data(show_spinner=False, ttl=86400)
+def photo_wikipedia(titre):
+    """Miniature de l'article Wikipédia du joueur (lien d'image), None si hors ligne ou introuvable."""
+    try:
+        url = "https://en.wikipedia.org/api/rest_v1/page/summary/" + urllib.parse.quote(titre.replace(" ", "_"))
+        req = urllib.request.Request(url, headers={"User-Agent": "ScoutFlou/1.0 (projet universitaire)"})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return (json.load(r).get("thumbnail") or {}).get("source")
+    except Exception:
+        return None
+
+
+def photo_auto(joueur):
+    """Photo locale ou lien du CSV si présent, sinon photo Wikipédia automatique, sinon None (initiales)."""
+    if img_src(joueur.get("photo")):
+        return joueur.get("photo")
+    titre = joueur.get("wiki")
+    return photo_wikipedia(titre) if isinstance(titre, str) and titre.strip() else None
+
+
 VERT, ACCENT = "#163B32", "#B7D96C"
 GRIS = "#6B7A74"
+
 COURBES = [VERT, "#5E9E6B", ACCENT, "#8FA39A", "#2F6B57", "#C9D3CE"]
 NOMS = {"vitesse_max": "Vitesse maximale", "acc_0_5": "Accélération 0-5 m", "acc_0_10": "Accélération 0-10 m",
         "vitesse_chgt": "Vitesse de changement de direction", "distance_dep": "Distance de déplacement",
@@ -56,6 +112,9 @@ header[data-testid="stHeader"] *{color:#163B32!important}
 [data-testid="stNumberInput"] button{background-color:#F4F6F5!important}
 .lecture{background:#F1F7E2;border-left:4px solid #B7D96C;border-radius:8px;padding:.6rem .9rem;font-size:.88rem;margin:.5rem 0}
 .lecture,.lecture *{color:#163B32!important}
+.fiche{display:flex;align-items:center;gap:1.2rem;background:#fff;border:1px solid #E4E9E6;border-radius:14px;padding:1rem 1.3rem;margin:.6rem 0 1rem}
+.fiche .fn{font-family:'Space Grotesk',sans-serif;font-size:1.5rem;font-weight:700;color:#163B32}
+.fiche .fs{color:#6B7A74;font-size:.85rem}
 </style>""", unsafe_allow_html=True)
 
 
@@ -98,45 +157,13 @@ def schema(valeurs=None, res=None):
     return "\n".join(d)
 
 
-def graphique_defuzz(var, forces, centre):
-    """Graphique de défuzzification : termes coupés, zone agrégée, centre de gravité."""
-    couleurs = ["#163B32", "#2E86AB", "#E09F3E", "#9E2A2B", "#5E9E6B", "#7B2CBF"]
-    xs, mu = m.courbe_agregee(var, forces)
-    fig, ax = plt.subplots(figsize=(7, 3.8))
-    for k, (t, p) in enumerate(var["termes"].items()):
-        complet = [m.trapeze(x, *p) for x in xs]
-        ax.plot(xs, complet, color="#C9D3CE", lw=1, ls="--")          # terme entier (pointillé gris)
-        f = forces.get(t, 0)
-        if f > 0:
-            ax.plot(xs, np.minimum(f, complet), color=couleurs[k % 6], lw=2.4,
-                    label=f"{t} (force {f:.2f})")
-    ax.fill_between(xs, mu, color=ACCENT, alpha=.55, label="zone agrégée (max)")
-    ax.axvline(centre, color="#D62828", lw=2, label=f"centre de gravité = {centre:.1f}")
-    # texte à gauche de la ligne si on est dans la moitié droite du graphique
-    milieu = (var["min"] + var["max"]) / 2
-    ax.annotate(f"{centre:.1f}", xy=(centre, 1.12), xytext=(-6 if centre > milieu else 6, 0),
-                textcoords="offset points", ha="right" if centre > milieu else "left",
-                color="#D62828", fontsize=11, fontweight="bold", va="center")
-    for sp in ("top", "right"):
-        ax.spines[sp].set_visible(False)
-    for sp in ("left", "bottom"):
-        ax.spines[sp].set_color("#E4E9E6")
-    ax.tick_params(colors=GRIS, labelsize=9)
-    ax.set_xlim(var["min"], var["max"])
-    ax.set_ylim(0, 1.2)
-    ax.set_yticks([0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    ax.set_xlabel(var["unite"], color=GRIS)
-    ax.set_ylabel("degré d'appartenance", color=GRIS)
-    ax.legend(frameon=False, fontsize=9, ncol=2, loc="upper center", bbox_to_anchor=(0.5, -0.22))
-    return fig
-
 variables, regles = m.charger("variables.json"), m.charger("regles.json")
 # Interfaces à afficher (onglets) : "Variables", "Règles", "Test"  (retirer ou ajouter des noms dans la liste)
 AFFICHER = ["Variables", "Règles", "Test"]
 ETIQ = {"Variables": "1. Variables", "Règles": "2. Règles", "Test": "3. Test"}
-DESC_SIF = {"agilite": "Agilité : déduite du changement de direction, de la distance et de la réaction",
-            "acceleration": "Accélération : déduite de l'accélération sur 5 m et sur 10 m",
-            "niveau": "Niveau final : combine vitesse, accélération, agilité et dribble"}
+DESC = {"agilite": "Agilité : déduite du changement de direction, de la distance et de la réaction",
+        "acceleration": "Accélération : déduite de l'accélération sur 5 m et sur 10 m",
+        "niveau": "Niveau final : combine vitesse, accélération, agilité et dribble"}
 
 st.title("Scout flou · ailier gauche")
 st.caption("Système d'inférence flou (Mamdani)")
@@ -213,7 +240,7 @@ if "Règles" in onglets:
     with onglets["Règles"]:
         sif = st.selectbox("Système d'inférence", list(m.SIFS), key="r_sif")
         cfg = m.SIFS[sif]
-        st.markdown(f"<div class='sub'>{DESC_SIF[sif]} · <b>{len(regles[sif])}</b> règles</div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='sub'>{DESC[sif]} · <b>{len(regles[sif])}</b> règles</div>", unsafe_allow_html=True)
         lignes = [{**{v: r["si"].get(v) for v in cfg["entrees"]}, "alors": r["alors"]} for r in regles[sif]]
         df = pd.DataFrame(lignes, columns=cfg["entrees"] + ["alors"])
         colcfg = {v: st.column_config.SelectboxColumn(v, options=list(variables[v]["termes"])) for v in cfg["entrees"]}
@@ -257,7 +284,7 @@ if "Test" in onglets:
     1. Choisissez un joueur (ou saisissez ses valeurs à la main).
     2. Le **schéma** montre les 3 systèmes : cases vertes = mesures du joueur, cases bleues = SIF, case finale = niveau.
     3. Cliquez sur **Analyser** : le niveau (1 à 6) et son score sur 100 s'affichent.
-    4. Ouvrez chaque SIF pour voir **comment** il a décidé : degrés de chaque variable (fuzzification), règles déclenchées avec leur force, puis **graphique de défuzzification**.
+    4. Ouvrez chaque SIF pour voir **comment** il a décidé : degrés de chaque variable (fuzzification), puis règles déclenchées avec leur force.
     5. Si le résultat paraît illogique, corrigez les **Variables** ou les **Règles** et recommencez.""")
         joueurs = pd.read_csv(m.DATA / "joueurs.csv")
         mode = st.radio("Joueur", ["De la base", "Saisie manuelle"], horizontal=True)
@@ -266,6 +293,11 @@ if "Test" in onglets:
             ligne = joueurs[joueurs["nom"] == nom_j]
             st.dataframe(ligne[["nom"] + m.BRUTES], hide_index=True)
             joueur = ligne.iloc[0].to_dict()
+            st.markdown(f"<div class='fiche'>{avatar(joueur['nom'], photo_auto(joueur))}<div>"
+                        f"<div class='fn'>{joueur['nom']}</div>"
+                        f"<div class='fs'>{joueur.get('pays', '—')} · Ailier gauche</div>"
+                        f"<div class='fs'>Données : {joueur.get('source', '—')}</div></div></div>",
+                        unsafe_allow_html=True)
         else:
             joueur, cs = {}, st.columns(4)
             for i, k in enumerate(m.BRUTES):
@@ -291,14 +323,5 @@ if "Test" in onglets:
                             "SI": " ET ".join(f"{v} = {t}" for v, t in r["regle"]["si"].items()),
                             "ALORS": r["regle"]["alors"], "force": round(r["force"], 2)} for r in actives]),
                             hide_index=True)
-                        st.write("**3. Défuzzification** (centre de gravité)")
-                        sortie = m.SIFS[nom_sif]["sortie"]
-                        fig = graphique_defuzz(variables[sortie], tr["forces"], tr["valeur"])
-                        st.pyplot(fig)
-                        plt.close(fig)
-                        st.markdown("<div class='lecture'>Chaque terme est <b>coupé</b> à la force de sa règle. "
-                                    "La <b>zone verte</b> est le maximum de toutes les coupes. "
-                                    "La <b>ligne rouge</b> est son centre de gravité : c'est le résultat du SIF.</div>",
-                                    unsafe_allow_html=True)
                     else:
                         st.warning("Aucune règle déclenchée : ajoutez des règles pour ce cas.")

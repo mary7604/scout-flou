@@ -1,4 +1,6 @@
 import base64
+import re
+import requests
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -14,7 +16,7 @@ COURTS = {"vitesse_max": "Vitesse max", "acc_0_5": "Accél. 0-5 m", "acc_0_10": 
           "temps_reaction": "Temps de réaction", "dribble": "Dribble"}
 COUL_B = "#E09F3E"
 
-st.set_page_config(page_title="Scout flou", page_icon="⚽", layout="wide")
+st.set_page_config(page_title="Scout flou", page_icon="", layout="wide")
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap');
@@ -178,13 +180,66 @@ def propre(x):
     return "" if str(x) in ("nan", "None", "") else str(x)
 
 
-def avatar(meta):
+# ---------- Photos (ajouté) : fichier local, sinon Wikipédia (téléchargée une seule fois) ----------
+_RACINE = Path(__file__).parent
+_AUTO = _RACINE / "assets" / "photos" / "auto"
+_DOSSIERS = [_RACINE / "assets" / "photos", _AUTO, m.DATA / "photos", m.DATA, _RACINE]
+_UA = {"User-Agent": "ScoutFlou/1.0 (projet universitaire; https://github.com/mary7604/scout-flou) python-requests"}
+_MIME = {"jpg": "jpeg", "jpeg": "jpeg", "png": "png", "webp": "webp", "gif": "gif"}
+
+
+def _data_uri(f):
+    return f"data:image/{_MIME.get(f.suffix[1:].lower(), 'jpeg')};base64," + base64.b64encode(f.read_bytes()).decode()
+
+
+def photo_wikipedia(titre):
+    """Photo de l'article Wikipédia, téléchargée une fois dans assets/photos/auto (ensuite visible hors ligne)."""
+    slug = re.sub(r"[^a-z0-9]+", "_", titre.lower()).strip("_")
+    copies = list(_AUTO.glob(slug + ".*")) if _AUTO.exists() else []
+    if not copies:
+        echecs = st.session_state.setdefault("photo_echecs", set())
+        if titre in echecs:
+            return None
+        try:
+            r = requests.get("https://en.wikipedia.org/w/api.php", headers=_UA, timeout=8, params={
+                "action": "query", "format": "json", "redirects": 1, "titles": titre,
+                "prop": "pageimages", "piprop": "thumbnail", "pithumbsize": 400})
+            url = (next(iter(r.json()["query"]["pages"].values())).get("thumbnail") or {}).get("source")
+            if not url:
+                echecs.add(titre)
+                return None
+            img = requests.get(url, headers=_UA, timeout=15)
+            img.raise_for_status()
+            ext = url.split("?")[0].rsplit(".", 1)[-1].lower()
+            ext = ext if ext in _MIME else "jpg"
+            _AUTO.mkdir(parents=True, exist_ok=True)
+            copies = [_AUTO / f"{slug}.{ext}"]
+            copies[0].write_bytes(img.content)
+        except Exception:
+            echecs.add(titre)
+            return None
+    return _data_uri(copies[0])
+
+
+def source_photo(meta):
     p = meta.get("photo")
     if isinstance(p, str) and p.strip():
-        for c in (Path(p), m.DATA / p, m.DATA / "photos" / p):
-            if c.is_file():
-                b64 = base64.b64encode(c.read_bytes()).decode()
-                return f"<img class='av' src='data:image/{c.suffix[1:] or 'png'};base64,{b64}'>"
+        p = p.strip()
+        if p.startswith(("http", "data:")):
+            return p
+        for d in _DOSSIERS:
+            if (d / p).is_file():
+                return _data_uri(d / p)
+    titre = meta.get("wiki")
+    if isinstance(titre, str) and titre.strip():
+        return photo_wikipedia(titre.strip())
+    return None
+
+
+def avatar(meta):
+    src = source_photo(meta)
+    if src:
+        return f"<img class='av' style='object-position:center top' src='{src}' referrerpolicy='no-referrer'>"
     ini = "".join(w[0] for w in str(meta.get("nom", "J")).split()[:2]).upper()
     return f"<div class='av'>{ini}</div>"
 

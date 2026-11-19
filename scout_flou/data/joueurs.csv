@@ -1,13 +1,17 @@
-nom,vitesse_max,acc_0_5,acc_0_10,vitesse_chgt,distance_dep,temps_reaction,dribble
-Mohamed,34,4.8,7,7.5,5.5,0.12,88
-Youssef,30,3.8,5.5,6,4,0.2,75
-Amine,22,2.0,3.0,3,1.5,0.45,40
-Karim,33,4.6,6.5,7,5,0.15,45
-Hamza,26,3.0,4.5,5,3,0.25,85
-Ayoub,28,3.5,5,5.5,3.5,0.22,60
-Reda,35,5.2,7.5,8,6,0.1,92
-Anas,24,2.5,3.8,4,2,0.35,55
-Omar,31,4.0,6,6.5,4.5,0.18,70
-Said,20,1.8,2.8,2.5,1.2,0.5,30
-Ilyas,29,3.4,5.2,5,3.2,0.28,80
-Yassine,27,3.2,4.8,4.5,2.8,0.3,50
+nom,club,age,pays,vitesse_max,acc_0_5,acc_0_10,vitesse_chgt,distance_dep,temps_reaction,dribble,photo,source,wiki
+Kylian Mbappé,—,,France,36.0,5.3,7.6,7.8,6.0,0.1,86,mbappe.jpg,estimation pédagogique,Kylian Mbappé
+Vinícius Jr,—,,Brésil,35.0,5.1,7.3,8.0,6.0,0.1,90,vinicius.jpg,estimation pédagogique,Vinícius Júnior
+Rafael Leão,—,,Portugal,35.5,5.0,7.4,7.6,6.0,0.11,88,leao.jpg,estimation pédagogique,Rafael Leão
+Adama Traoré,—,,Espagne,36.5,5.4,7.8,6.5,5.5,0.14,83,traore.jpg,estimation pédagogique,"Adama Traoré (footballer, born 1996)"
+Son Heung-min,—,,Corée du Sud,34.0,4.7,7.0,7.0,5.0,0.12,75,son.jpg,estimation pédagogique,Son Heung-min
+Neymar,—,,Brésil,33.0,4.6,6.6,8.0,5.0,0.1,93,neymar.jpg,estimation pédagogique,Neymar
+Sadio Mané,—,,Sénégal,34.0,4.8,7.0,7.2,5.5,0.12,80,mane.jpg,estimation pédagogique,Sadio Mané
+Khvicha Kvaratskhelia,—,,Géorgie,33.5,4.7,6.8,7.8,5.0,0.11,91,kvaratskhelia.jpg,estimation pédagogique,Khvicha Kvaratskhelia
+Jack Grealish,—,,Angleterre,31.0,3.9,5.8,6.2,4.0,0.18,85,grealish.jpg,estimation pédagogique,Jack Grealish
+Eden Hazard,—,,Belgique,32.0,4.2,6.2,7.8,4.5,0.1,92,hazard.jpg,estimation pédagogique,Eden Hazard
+Marcus Rashford,—,,Angleterre,35.0,5.0,7.3,6.4,5.0,0.15,76,rashford.jpg,estimation pédagogique,Marcus Rashford
+Gareth Bale,—,,Pays de Galles,36.0,5.2,7.5,5.2,5.0,0.2,70,bale.jpg,estimation pédagogique,Gareth Bale
+Amine,—,,—,22.0,2.0,3.0,3.0,1.5,0.45,40,,joueur fictif,
+Anas,—,,—,24.0,2.5,3.8,4.0,2.0,0.35,55,,joueur fictif,
+Yassine,—,,—,27.0,3.2,4.8,4.5,2.8,0.3,50,,joueur fictif,
+Said,—,,—,20.0,1.8,2.8,2.5,1.2,0.5,30,,joueur fictif,

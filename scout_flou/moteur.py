@@ -83,3 +83,13 @@ def evaluer(joueur, variables, regles):
         vals[cfg["sortie"]] = v
     degres = fuzzifier(vals["niveau"], variables["niveau"])
     return {"score": vals["niveau"], "niveau": max(degres, key=degres.get), "trace": trace}
+
+def courbe_agregee(var, forces):
+    """Calcule la courbe résultante pour l'affichage graphique."""
+    xs = np.linspace(var["min"], var["max"], 501)
+    mu = np.zeros_like(xs)
+    for t, f in forces.items():
+        if f > 0:
+            courbe = np.array([trapeze(x, *var["termes"][t]) for x in xs])
+            mu = np.maximum(mu, np.minimum(f, courbe))
+    return xs, mu
