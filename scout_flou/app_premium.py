@@ -298,6 +298,14 @@ def radar(joueurs):
     return fig
 
 
+def afficher_radar(fig, largeur=(1, 2, 1)):
+    """Affiche le radar dans une colonne centrale pour qu'il ne remplisse pas toute la largeur."""
+    _, centre, _ = st.columns(largeur)
+    with centre:
+        st.pyplot(fig)
+    plt.close(fig)
+
+
 def graphique_defuzz(var, forces, centre):
     couleurs = ["#163B32", "#2E86AB", "#E09F3E", "#9E2A2B", "#5E9E6B", "#7B2CBF"]
     xs, mu = m.courbe_agregee(var, forces)
@@ -356,7 +364,7 @@ def choisir_joueur(cle):
 # ---------- Menu ----------
 st.sidebar.markdown("## Scout flou")
 st.sidebar.caption("Niveau d'un ailier gauche · logique floue de Mamdani")
-PAGES = ["Accueil", "Données", "Analyse", "Classement", "Comparer"]
+PAGES = ["Accueil", "Données", "Variables", "Règles", "Analyse", "Classement", "Comparer"]
 st.session_state.setdefault("page", "Accueil")
 
 
@@ -432,8 +440,7 @@ elif page == "Analyse":
     with d, st.container(border=True):
         st.markdown("**Profil du joueur**")
         fig = radar([(meta.get("nom", "Joueur"), valeurs, VERT)])
-        st.pyplot(fig)
-        plt.close(fig)
+        afficher_radar(fig, (1, 5, 1))
         st.caption("Chaque axe est ramené entre 0 et 1 (réaction : plus c'est rapide, plus c'est loin du centre).")
     with st.container(border=True):
         st.subheader("Chemin de calcul")
@@ -453,10 +460,109 @@ elif page == "Analyse":
                         st.caption(f"10 règles affichées sur {len(actives)} déclenchées.")
                     st.write("**3. Défuzzification**")
                     fig = graphique_defuzz(variables[m.SIFS[nom_sif]["sortie"]], tr["forces"], tr["valeur"])
-                    st.pyplot(fig)
-                    plt.close(fig)
+                    afficher_radar(fig, (1, 3, 1))
                 else:
                     st.warning("Aucune règle déclenchée : ajoutez des règles pour ce cas.")
+
+# ---------- Variables ----------
+elif page == "Variables":
+    hero("Variables", "Réglez ce que veulent dire faible, moyen et fort pour chaque mesure.")
+    noms_v = {"vitesse_max": "Vitesse maximale", "acc_0_5": "Accélération 0-5 m", "acc_0_10": "Accélération 0-10 m",
+              "vitesse_chgt": "Changement de direction", "distance_dep": "Distance de déplacement",
+              "temps_reaction": "Temps de réaction", "dribble": "Dribble", "agilite": "Agilité (calculée)",
+              "acceleration": "Accélération (calculée)", "niveau": "Niveau (résultat final)"}
+    desc_v = {
+        "vitesse_max": "Sa vitesse de pointe en course. Plus c'est haut, mieux c'est.",
+        "acc_0_5": "À quelle vitesse il démarre sur les 5 premiers mètres. Plus c'est haut, mieux c'est.",
+        "acc_0_10": "Son accélération sur 10 mètres. Plus c'est haut, mieux c'est.",
+        "vitesse_chgt": "À quelle vitesse il change de direction pour éliminer un défenseur. Plus c'est haut, mieux c'est.",
+        "distance_dep": "La distance qu'il couvre en un seul mouvement (une feinte, un démarrage), en mètres. Plus c'est haut, plus il est mobile.",
+        "temps_reaction": "Le temps qu'il met à réagir. Ici c'est l'inverse : plus c'est bas, mieux c'est (rapide, moyen, lent).",
+        "dribble": "Son pourcentage de dribbles réussis. C'est la qualité la plus importante d'un ailier : elle compte double dans les règles du niveau.",
+        "agilite": "Variable calculée par le SIF Agilité : on ne la saisit pas, le système la déduit du changement de direction, de la distance de déplacement et du temps de réaction.",
+        "acceleration": "Variable calculée par le SIF Accélération à partir de l'accélération sur 5 m et sur 10 m.",
+        "niveau": "Le résultat final sur 100, découpé en 6 termes : niveau 1 (très faible) à niveau 6 (élite). C'est ici que se trouvent les niveaux."}
+    coul_v = ["#163B32", "#5E9E6B", "#B7D96C", "#8FA39A", "#2F6B57", "#C9D3CE"]
+    nom_v = st.selectbox("Variable", list(variables), format_func=lambda k: noms_v.get(k, k), key="v_nom")
+    var_v = variables[nom_v]
+    st.markdown(f"<div class='lecture'><b>{noms_v.get(nom_v, nom_v)}</b> ({var_v['unite']}, de {var_v['min']:g} à "
+                f"{var_v['max']:g}) : {desc_v.get(nom_v, '')}</div>", unsafe_allow_html=True)
+    col_g, col_d = st.columns([1, 1.15])
+    nouveaux = {}
+    with col_g, st.container(border=True):
+        st.markdown("**Termes et points du trapèze (a, b, c, d)**")
+        for k, (t, p) in enumerate(var_v["termes"].items()):
+            st.markdown(f"<span style='display:inline-block;width:10px;height:10px;border-radius:50%;"
+                        f"background:{coul_v[k % 6]};margin-right:.5rem'></span><b>{t}</b>", unsafe_allow_html=True)
+            cc = st.columns(4)
+            nouveaux[t] = [cc[i].number_input("abcd"[i], value=float(p[i]), step=0.5, format="%.2f",
+                                              key=f"v_{nom_v}_{t}_{i}") for i in range(4)]
+        st.caption("a → b : la courbe monte · b → c : plateau à 1 · c → d : elle redescend")
+    with col_d, st.container(border=True):
+        etendue = float(var_v["max"] - var_v["min"])
+        x0 = st.slider("Tester une valeur", float(var_v["min"]), float(var_v["max"]),
+                       float(var_v["min"]) + 0.65 * etendue, step=etendue / 200, key=f"v_x_{nom_v}")
+        xs = np.linspace(var_v["min"], var_v["max"], 300)
+        fig, ax = plt.subplots(figsize=(6, 3.2))
+        for k, (t, p) in enumerate(nouveaux.items()):
+            ys = [m.trapeze(x, *p) for x in xs]
+            ax.plot(xs, ys, label=t, color=coul_v[k % 6], lw=2.4)
+            ax.fill_between(xs, ys, color=coul_v[k % 6], alpha=.15)
+        ax.axvline(x0, color=VERT, ls="--", lw=1.2)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+        ax.set_xlim(var_v["min"], var_v["max"])
+        ax.set_ylim(0, 1.05)
+        ax.set_xlabel(var_v["unite"], color=GRIS)
+        ax.set_ylabel("degré d'appartenance", color=GRIS)
+        ax.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=8)
+        st.pyplot(fig)
+        plt.close(fig)
+        barres_v = "".join(
+            f"<div class='vrow'><span class='n' style='width:90px'>{t}</span><span class='b'><i style='width:"
+            f"{m.trapeze(x0, *p) * 100:.0f}%;background:{coul_v[k % 6]}'></i></span>"
+            f"<span class='x'>{m.trapeze(x0, *p):.2f}</span></div>" for k, (t, p) in enumerate(nouveaux.items()))
+        st.markdown(f"<div class='sous'>Fuzzification de {x0:.1f} {var_v['unite']}</div>" + barres_v, unsafe_allow_html=True)
+    if st.button("Enregistrer la variable"):
+        if all(p[0] <= p[1] <= p[2] <= p[3] for p in nouveaux.values()):
+            variables[nom_v]["termes"] = nouveaux
+            m.sauver("variables.json", variables)
+            st.success("Variable enregistrée")
+        else:
+            st.error("Il faut a ≤ b ≤ c ≤ d pour chaque terme.")
+
+# ---------- Règles ----------
+elif page == "Règles":
+    hero("Règles", "La logique du poste : SI les conditions sont vraies, ALORS le résultat.")
+    desc_sif = {"agilite": "Déduit l'agilité du changement de direction, de la distance et du temps de réaction.",
+                "acceleration": "Déduit l'accélération de l'accélération sur 5 m et sur 10 m.",
+                "niveau": "Décision finale : combine vitesse, accélération, agilité et dribble en un niveau de 1 à 6."}
+    sif_r = st.selectbox("Système d'inférence", list(m.SIFS), key="r_sif")
+    cfg_r = m.SIFS[sif_r]
+    st.markdown(f"<div class='lecture'><b>SIF {sif_r}</b> : {desc_sif[sif_r]} <b>{len(regles[sif_r])}</b> règles. "
+                f"Une ligne = une règle ; une case vide = variable ignorée dans la règle.</div>", unsafe_allow_html=True)
+    lignes_r = [{**{v: r["si"].get(v) for v in cfg_r["entrees"]}, "alors": r["alors"]} for r in regles[sif_r]]
+    df_r = pd.DataFrame(lignes_r, columns=cfg_r["entrees"] + ["alors"])
+    colcfg = {v: st.column_config.SelectboxColumn(v, options=list(variables[v]["termes"])) for v in cfg_r["entrees"]}
+    colcfg["alors"] = st.column_config.SelectboxColumn(
+        "ALORS " + cfg_r["sortie"], options=list(variables[cfg_r["sortie"]]["termes"]), required=True)
+    with st.container(border=True):
+        edite = st.data_editor(df_r, column_config=colcfg, num_rows="dynamic", key=f"ed_{sif_r}")
+    if st.button("Enregistrer les règles"):
+        nouvelles = []
+        for _, row in edite.iterrows():
+            si = {v: row[v] for v in cfg_r["entrees"] if pd.notna(row[v])}
+            if si and pd.notna(row["alors"]):
+                nouvelles.append({"si": si, "alors": row["alors"]})
+        regles[sif_r] = nouvelles
+        m.sauver("regles.json", regles)
+        st.success(f"{len(nouvelles)} règles enregistrées")
+    with st.expander("Lire les règles en phrases"):
+        for r in regles[sif_r][:30]:
+            st.markdown("**SI** " + " **ET** ".join(f"{v} = {t}" for v, t in r["si"].items())
+                        + f" **ALORS** {cfg_r['sortie']} = {r['alors']}")
+        if len(regles[sif_r]) > 30:
+            st.caption(f"… et {len(regles[sif_r]) - 30} autres règles dans le tableau")
 
 # ---------- Classement ----------
 elif page == "Classement":
@@ -509,8 +615,7 @@ elif page == "Comparer":
                 f"<div class='vrow' style='margin:.15rem 0'><span class='b'><i style='width:{norm(k, b[k]) * 100:.0f}%;background:{COUL_B}'></i></span>"
                 f"<span class='x'>{b[k]:g} {u}</span></div></div></div>", unsafe_allow_html=True)
         fig = radar([(n1, j1, VERT), (n2, j2, COUL_B)])
-        st.pyplot(fig)
-        plt.close(fig)
+        afficher_radar(fig, (1, 2, 1))
     ecart = r1["score"] - r2["score"]
     if abs(ecart) < 0.05:
         st.markdown("<div class='lecture'>Les deux joueurs ont le même score.</div>", unsafe_allow_html=True)
