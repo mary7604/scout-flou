@@ -1,4 +1,5 @@
 import base64
+import html as _html
 import re
 import requests
 from pathlib import Path
@@ -7,7 +8,9 @@ import pandas as pd
 import streamlit as st
 import matplotlib.pyplot as plt
 import moteur as m
+import outils as o
 
+esc = _html.escape
 VERT, ACCENT, GRIS = "#163B32", "#B7D96C", "#6B7A74"
 NIV_COUL = {1: "#C0392B", 2: "#E67E22", 3: "#E0B400", 4: "#8DB92E", 5: "#3FA66B", 6: "#163B32"}
 NIV_NOM = {1: "Faible", 2: "Limité", 3: "Correct", 4: "Bon", 5: "Très bon", 6: "Élite"}
@@ -131,6 +134,49 @@ table.cl td{padding:.6rem 1rem;border-bottom:1px solid #EEF2F0;font-size:.9rem}
 table.cl tr:hover td{background:#F7FAF8}
 .sb{height:8px;background:#E8EFEA;border-radius:8px;overflow:hidden;min-width:120px}
 .sb i{display:block;height:100%;border-radius:8px}
+
+/* boutons de la zone principale : texte lisible (blanc sur vert, accent au survol, gris si désactivé) */
+.stApp .stButton>button *,.stApp .stDownloadButton>button *{color:#FFFFFF!important}
+.stApp .stButton>button:hover *,.stApp .stDownloadButton>button:hover *{color:#B7D96C!important}
+.stApp .stDownloadButton>button{background:#163B32;border:0;border-radius:10px;font-weight:600}
+.stApp .stButton>button:disabled{background:#E4E9E6}
+.stApp .stButton>button:disabled *{color:#8A9690!important}
+
+/* carte joueur */
+@keyframes brille{0%{transform:translateX(-130%)}55%,100%{transform:translateX(230%)}}
+@keyframes montee{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.carte{position:relative;overflow:hidden;width:100%;max-width:330px;margin:0 auto;border-radius:22px;padding:1.1rem 1.3rem 1rem;
+  box-shadow:0 10px 26px rgba(22,59,50,.22);transition:transform .3s ease;animation:pop .5s ease both}
+.carte:hover{transform:translateY(-4px) rotate(-.6deg)}
+.carte:before{content:"";position:absolute;top:0;left:0;width:45%;height:100%;pointer-events:none;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.30),transparent);animation:brille 6s ease-in-out infinite}
+.carte .haut{display:flex;align-items:center;justify-content:space-between;gap:.8rem}
+.carte .sc{font-family:'Space Grotesk',sans-serif;font-size:2.8rem;font-weight:700;line-height:1}
+.carte .pos{font-size:.8rem;font-weight:700;letter-spacing:.14em;margin-top:.2rem}
+.carte .nv{font-size:.68rem;font-weight:700;letter-spacing:.08em;margin-top:.5rem;line-height:1.35}
+.carte .nom{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.25rem;text-transform:uppercase;text-align:center;margin-top:.7rem}
+.carte .det{text-align:center;font-size:.8rem;opacity:.85;margin-top:.1rem}
+.carte .sep{height:1px;background:currentColor;opacity:.3;margin:.7rem 0}
+.carte .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem .3rem;text-align:center}
+.carte .cs b{display:block;font-family:'Space Grotesk',sans-serif;font-size:1.25rem;line-height:1.1}
+.carte .cs span{font-size:.66rem;font-weight:600;letter-spacing:.08em;opacity:.85}
+
+/* histogramme (accueil) */
+.hist{display:flex;gap:.6rem;align-items:flex-end}
+.hc{flex:1;display:flex;flex-direction:column;align-items:center;gap:.25rem}
+.hb{width:100%;height:150px;display:flex;align-items:flex-end;background:#F3F6F4;border-radius:8px;overflow:hidden}
+.hb i{display:block;width:100%;border-radius:8px 8px 0 0;transform-origin:bottom;animation:montee .9s cubic-bezier(.22,.8,.3,1) both}
+.hv{font-family:'Space Grotesk',sans-serif;font-weight:700;color:#163B32;font-size:1.1rem}
+.hl{color:#163B32;font-weight:700;font-size:.85rem}
+.hn{color:#6B7A74;font-size:.72rem}
+
+/* étapes du calcul */
+.steps{display:flex;gap:.5rem;margin:.6rem 0 .4rem}
+.etp{flex:1;display:flex;align-items:center;gap:.55rem;padding:.55rem .8rem;border-radius:10px;background:#EAF1EC;color:#6B7A74;font-size:.85rem;transition:background .3s ease,color .3s ease}
+.etp b{width:24px;height:24px;border-radius:50%;background:#C9D3CE;color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.etp.ok b{background:#3FA66B}
+.etp.on{background:#163B32;color:#fff;font-weight:600}
+.etp.on b{background:#B7D96C;color:#163B32}
 </style>""", unsafe_allow_html=True)
 
 variables, regles = m.charger("variables.json"), m.charger("regles.json")
@@ -177,7 +223,8 @@ def pill(n):
 
 
 def propre(x):
-    return "" if str(x) in ("nan", "None", "") else str(x)
+    """Texte d'une cellule, prêt à être inséré dans du HTML (échappé)."""
+    return "" if str(x) in ("nan", "None", "") else esc(str(x))
 
 
 # ---------- Photos (ajouté) : fichier local, sinon Wikipédia (téléchargée une seule fois) ----------
@@ -236,12 +283,13 @@ def source_photo(meta):
     return None
 
 
-def avatar(meta):
+def avatar(meta, taille=78, extra=""):
     src = source_photo(meta)
+    dim = f"width:{taille}px;height:{taille}px;{extra}"
     if src:
-        return f"<img class='av' style='object-position:center top' src='{src}' referrerpolicy='no-referrer'>"
-    ini = "".join(w[0] for w in str(meta.get("nom", "J")).split()[:2]).upper()
-    return f"<div class='av'>{ini}</div>"
+        return f"<img class='av' style='object-position:center top;{dim}' src='{src}' referrerpolicy='no-referrer'>"
+    ini = esc("".join(w[0] for w in str(meta.get("nom", "J")).split()[:2]).upper())
+    return f"<div class='av' style='{dim}font-size:{taille * 0.35:.0f}px'>{ini}</div>"
 
 
 def jauge_svg(score, n):
@@ -267,12 +315,9 @@ def barres(j, coul=VERT):
 
 def fiche(meta, res, j):
     n = num(res)
-    club, age = propre(meta.get("club", "")), propre(meta.get("age", ""))
-    det = " · ".join(x for x in (club, f"{age} ans" if age else "") if x) or "Ailier gauche"
-    st.markdown(f"<div class='id'>{avatar(meta)}<div><h2>{meta.get('nom', 'Joueur saisi')}</h2>"
-                f"<div class='sous'>{det}</div><div style='margin-top:.4rem'>{pill(n)}</div></div></div>"
-                f"<div style='margin:1rem 0 .4rem'>{jauge_svg(res['score'], n)}</div>"
-                f"{barres(j)}", unsafe_allow_html=True)
+    st.markdown(carte(meta, res, j)
+                + f"<div style='margin:1rem 0 .4rem'>{jauge_svg(res['score'], n)}</div>"
+                + barres(j), unsafe_allow_html=True)
 
 
 def radar(joueurs):
@@ -361,6 +406,159 @@ def choisir_joueur(cle):
     return {"nom": "Joueur saisi"}, joueur
 
 
+# ---------- Carte joueur, terrain, tableau de bord, étapes du calcul ----------
+_BRONZE = ("linear-gradient(150deg,#7A4A20,#C98B4E 50%,#7A4A20)", "#FFF8EE", "#F6DDB8")
+_ARGENT = ("linear-gradient(150deg,#7F8C93,#E3E8EB 50%,#7F8C93)", "#1B2B26", "#163B32")
+_OR = ("linear-gradient(150deg,#A87400,#F4D76B 50%,#A87400)", "#3B2A00", "#3B2A00")
+_ELITE = ("linear-gradient(150deg,#0B1F1A,#2F6B57 50%,#0B1F1A)", "#FFFFFF", "#B7D96C")
+CARTES = {1: _BRONZE, 2: _BRONZE, 3: _ARGENT, 4: _ARGENT, 5: _OR, 6: _ELITE}
+ABREV = {"vitesse_max": "VIT", "acc_0_5": "AC5", "acc_0_10": "A10", "vitesse_chgt": "CHG",
+         "distance_dep": "DIS", "temps_reaction": "RÉA", "dribble": "DRI"}
+
+
+def carte(meta, res, j):
+    """Carte façon jeu vidéo : couleur selon le niveau (bronze, argent, or, élite), 7 stats sur 99."""
+    n = num(res)
+    fond, txt, acc = CARTES[n]
+    jn = nettoyer(j)
+    nom = esc(str(meta.get("nom", "Joueur saisi")))
+    club, age = propre(meta.get("club", "")), propre(meta.get("age", ""))
+    det = " · ".join(x for x in (club, f"{age} ans" if age else "") if x) or "Ailier gauche"
+    stats = "".join(f"<div class='cs'><b style='color:{acc}'>{round(norm(k, jn[k]) * 99)}</b>"
+                    f"<span>{ABREV.get(k, k[:3].upper())}</span></div>" for k in m.BRUTES)
+    return (f"<div class='carte' style='background:{fond};color:{txt}'>"
+            f"<div class='haut'><div><div class='sc'>{res['score']:.0f}</div><div class='pos'>AG</div>"
+            f"<div class='nv' style='color:{acc}'>NIVEAU {n}<br>{NIV_NOM[n].upper()}</div></div>"
+            f"{avatar(meta, 108, 'border:3px solid rgba(255,255,255,.8);')}</div>"
+            f"<div class='nom'>{nom}</div><div class='det'>{det}</div><div class='sep'></div>"
+            f"<div class='stats'>{stats}</div></div>")
+
+
+def terrain_svg(points):
+    """Terrain vu de dessus (l'attaque va vers la droite : le couloir gauche est en haut).
+    points : liste de (étiquette, nom, niveau)."""
+    W, H = 340, 220
+    ln = "stroke='#FFFFFF' stroke-opacity='.8' stroke-width='1.5' fill='none'"
+    s = [f"<svg viewBox='0 0 {W} {H}' width='100%' style='max-width:560px;display:block;margin:auto'>",
+         f"<rect width='{W}' height='{H}' rx='10' fill='#2F7D4F'/>"]
+    s += [f"<rect x='{10 + i * 40}' y='10' width='40' height='200' fill='#FFFFFF' fill-opacity='.05'/>" for i in range(0, 8, 2)]
+    s += [f"<rect x='10' y='10' width='320' height='200' {ln}/>", f"<line x1='170' y1='10' x2='170' y2='210' {ln}/>",
+          f"<circle cx='170' cy='110' r='26' {ln}/>",
+          f"<rect x='10' y='55' width='50' height='110' {ln}/>", f"<rect x='10' y='82' width='18' height='56' {ln}/>",
+          f"<rect x='280' y='55' width='50' height='110' {ln}/>", f"<rect x='312' y='82' width='18' height='56' {ln}/>"]
+    s += [f"<rect x='170' y='10' width='160' height='56' fill='{ACCENT}' fill-opacity='.28'/>",
+          "<text x='225' y='78' text-anchor='middle' font-size='9' font-weight='700' fill='#FFFFFF' fill-opacity='.9'>COULOIR GAUCHE</text>",
+          "<text x='170' y='204' text-anchor='middle' font-size='9' fill='#FFFFFF' fill-opacity='.8'>sens de l'attaque  ▶</text>"]
+    n = len(points)
+    if n == 1:
+        pos = [(262, 30)]
+    else:
+        pos = [(300 - i * (110 / max(n - 1, 1)), 28 if i % 2 == 0 else 48) for i in range(n)]
+    for (lab, nom, niv), (x, y) in zip(points, pos):
+        s.append(f"<g style='transform-box:fill-box;transform-origin:center' class='pop'>"
+                 f"<circle cx='{x:.0f}' cy='{y}' r='12' fill='{NIV_COUL[niv]}' stroke='#FFFFFF' stroke-width='2'/>"
+                 f"<text x='{x:.0f}' y='{y + 4}' text-anchor='middle' font-size='11' font-weight='700' fill='#FFFFFF'>{esc(str(lab))}</text></g>")
+        if n == 1:
+            s.append(f"<text x='{x:.0f}' y='{y + 25}' text-anchor='middle' font-size='10' font-weight='700' fill='#FFFFFF'>{esc(str(nom))}</text>")
+    return "".join(s) + "</svg>"
+
+
+def histogramme(cl):
+    cnt = cl["niveau"].value_counts()
+    mx = max(int(cnt.max()), 1) if len(cnt) else 1
+    cols = ""
+    for n in range(1, 7):
+        c = int(cnt.get(n, 0))
+        cols += (f"<div class='hc'><span class='hv'>{c}</span><div class='hb'><i style='height:{c / mx * 100:.0f}%;"
+                 f"background:{NIV_COUL[n]}'></i></div><span class='hl'>N{n}</span><span class='hn'>{NIV_NOM[n]}</span></div>")
+    return f"<div class='hist'>{cols}</div>"
+
+
+def tuile(val, lab, bon=True):
+    coul = "#B7D96C" if bon else "#C0392B"
+    return f"<div class='kpi' style='border-top-color:{coul}'><div class='v'>{val}</div><div class='l'>{lab}</div></div>"
+
+
+def flash(texte, genre="success"):
+    """Message affiché au prochain affichage de la page (survit à st.rerun)."""
+    st.session_state["flash"] = (genre, texte)
+
+
+def montrer_flash():
+    if "flash" in st.session_state:
+        genre, texte = st.session_state.pop("flash")
+        getattr(st, genre)(texte)
+
+
+ETAPES = ["Fuzzification", "Règles", "Défuzzification"]
+
+
+def aller_etape(delta):
+    st.session_state["etape"] = min(max(st.session_state.get("etape", 0) + delta, 0), len(ETAPES) - 1)
+
+
+def stepper(i):
+    out = "".join(f"<div class='etp {'on' if k == i else ('ok' if k < i else '')}'><b>{'✓' if k < i else k + 1}</b>"
+                  f"<span>{nom}</span></div>" for k, nom in enumerate(ETAPES))
+    return f"<div class='steps'>{out}</div>"
+
+
+def etapes_calcul(res, vals):
+    """Le calcul en 3 étapes, un système d'inférence à la fois, avec Précédent / Suivant."""
+    trace = res["trace"]
+    if st.session_state.get("sif_calc") not in trace:
+        st.session_state["sif_calc"] = "niveau" if "niveau" in trace else next(iter(trace))
+    nom_sif = st.radio("Système d'inférence", list(trace), horizontal=True, key="sif_calc",
+                       format_func=lambda s: f"SIF {s} → {trace[s]['valeur']:.1f}")
+    tr = trace[nom_sif]
+    i = min(st.session_state.setdefault("etape", 0), len(ETAPES) - 1)
+    st.markdown(stepper(i), unsafe_allow_html=True)
+    b1, b2, _ = st.columns([1, 1, 4])
+    b1.button("◀ Précédent", key="etp_prev", on_click=aller_etape, args=(-1,), disabled=i == 0)
+    b2.button("Suivant ▶", key="etp_next", on_click=aller_etape, args=(1,), disabled=i == len(ETAPES) - 1)
+
+    if i == 0:
+        st.markdown("<div class='lecture'><b>Étape 1 · Fuzzification</b> : chaque mesure est traduite en degrés "
+                    "entre 0 et 1 (par exemple 0,7 « fort » et 0,3 « moyen »).</div>", unsafe_allow_html=True)
+        items = list(tr["fuzz"].items())
+        for col, part in zip(st.columns(2), (items[::2], items[1::2])):
+            h = ""
+            for var, termes in part:
+                u = variables[var]["unite"] if var in variables else ""
+                v = vals.get(var)
+                tete = COURTS.get(var, var) + (f" · {float(v):.1f} {u}" if v is not None else "")
+                h += f"<div class='sous' style='margin-top:.8rem'><b>{esc(tete)}</b></div>"
+                for t, d in termes.items():
+                    h += (f"<div class='vrow'><span class='n' style='width:90px'>{esc(str(t))}</span><span class='b'>"
+                          f"<i style='width:{d * 100:.0f}%;background:{VERT if d > 0 else '#E8EFEA'}'></i></span>"
+                          f"<span class='x'>{d:.2f}</span></div>")
+            col.markdown(h, unsafe_allow_html=True)
+    elif i == 1:
+        st.markdown("<div class='lecture'><b>Étape 2 · Règles</b> : chaque règle dont les conditions sont vraies se "
+                    "déclenche, avec une force entre 0 et 1 selon les degrés de ses conditions.</div>", unsafe_allow_html=True)
+        actives = sorted([r for r in tr["regles"] if r["force"] > 0], key=lambda r: -r["force"])
+        if actives:
+            avec_poids = any(r["regle"].get("poids", 1) != 1 for r in actives)
+            lignes = [{"SI": " ET ".join(f"{v} = {t}" for v, t in r["regle"]["si"].items()),
+                       "ALORS": r["regle"]["alors"], "force": round(r["force"], 2),
+                       **({"poids": r["regle"].get("poids", 1)} if avec_poids else {})} for r in actives[:10]]
+            st.dataframe(pd.DataFrame(lignes), hide_index=True)
+            if len(actives) > 10:
+                st.caption(f"10 règles affichées sur {len(actives)} déclenchées.")
+        else:
+            st.warning("Aucune règle déclenchée : ajoutez des règles pour ce cas.")
+    else:
+        sortie = m.SIFS[nom_sif]["sortie"]
+        st.markdown(f"<div class='lecture'><b>Étape 3 · Défuzzification</b> : les résultats des règles sont "
+                    f"superposés (zone verte), et le centre de gravité (ligne rouge) donne la valeur finale : "
+                    f"<b>{tr['valeur']:.1f}</b>{' → ' + pill(num(res)) if nom_sif == 'niveau' else ''}.</div>",
+                    unsafe_allow_html=True)
+        if any(r["force"] > 0 for r in tr["regles"]):
+            afficher_radar(graphique_defuzz(variables[sortie], tr["forces"], tr["valeur"]), (1, 3, 1))
+        else:
+            st.warning("Aucune règle déclenchée : ajoutez des règles pour ce cas.")
+
+
 # ---------- Menu ----------
 st.sidebar.markdown("## Scout flou")
 st.sidebar.caption("Niveau d'un ailier gauche · logique floue de Mamdani")
@@ -391,39 +589,115 @@ if page == "Accueil":
     k = st.columns(4)
     for col, (val, lab) in zip(k, [(len(df), "Joueurs"), (len(m.SIFS), "Systèmes flous"),
                                    (sum(len(r) for r in regles.values()), "Règles"),
-                                   (f"{cl['score'].mean():.0f}", "Score moyen /100")]):
+                                   (f"{cl['score'].mean():.0f}" if len(cl) else "–", "Score moyen /100")]):
         col.markdown(f"<div class='kpi'><div class='v'>{val}</div><div class='l'>{lab}</div></div>",
                      unsafe_allow_html=True)
     st.markdown("<div class='lecture'><b>Comment ça marche ?</b> Les mesures du joueur sont d'abord transformées en "
                 "degrés (faible, moyen, fort), puis des règles SI… ALORS les combinent, et un calcul final "
                 "(centre de gravité) donne un score sur 100, converti en niveau.</div>", unsafe_allow_html=True)
+    if len(cl):
+        g, d = st.columns([1.25, 1])
+        with g, st.container(border=True):
+            st.subheader("Répartition des niveaux")
+            st.markdown(histogramme(cl), unsafe_allow_html=True)
+            st.caption(f"{len(cl)} joueurs évalués · niveau le plus fréquent : "
+                       f"N{int(cl['niveau'].value_counts().idxmax())} ({NIV_NOM[int(cl['niveau'].value_counts().idxmax())]}).")
+        with d, st.container(border=True):
+            st.subheader("Meilleur joueur")
+            meilleur = df[df["nom"] == cl.iloc[0]["nom"]].iloc[0].to_dict()
+            st.markdown(carte(meilleur, analyser(meilleur), meilleur), unsafe_allow_html=True)
+        clubs = cl[cl["club"].notna() & (cl["club"].astype(str).str.strip() != "")]
+        if len(clubs):
+            par_club = clubs.groupby("club")["score"].agg(["mean", "count"]).sort_values("mean", ascending=False).head(8)
+            with st.container(border=True):
+                st.subheader("Score moyen par club")
+                st.markdown("".join(
+                    f"<div class='vrow'><span class='n'>{esc(str(club))} ({int(r['count'])})</span><span class='b'>"
+                    f"<i style='width:{r['mean']:.0f}%;background:{VERT}'></i></span>"
+                    f"<span class='x'>{r['mean']:.1f}</span></div>" for club, r in par_club.iterrows()),
+                    unsafe_allow_html=True)
     with st.container(border=True):
         st.subheader("Architecture des systèmes")
         st.graphviz_chart(schema())
 
 # ---------- Données ----------
 elif page == "Données":
-    hero("Données des joueurs", "Deux méthodes : saisie manuelle (page Analyse) ou import de données réelles (ici).")
+    hero("Données des joueurs", "Importez des données réelles, associez les colonnes, puis calibrez les plages des variables.")
+    montrer_flash()
     with st.container(border=True):
-        st.markdown("**Importer un fichier CSV**")
-        st.caption("Colonnes attendues : nom, club, age + " + ", ".join(m.BRUTES))
+        st.markdown("**1 · Importer un fichier CSV**")
+        st.caption("Colonnes attendues : nom, club, age + " + ", ".join(m.BRUTES)
+                   + ". Si votre fichier utilise d'autres noms (export FBref, Wyscout, GPS…), associez-les ci-dessous.")
         f = st.file_uploader("Fichier CSV", type=["csv"], label_visibility="collapsed")
         if f is not None:
+            brut = None
             try:
-                df = pd.read_csv(f, sep=None, engine="python")
-                manque = [k for k in m.BRUTES if k not in df.columns]
-                if manque:
-                    st.error("Colonnes manquantes : " + ", ".join(manque))
-                else:
-                    if "nom" not in df.columns:
-                        df["nom"] = [f"Joueur {i + 1}" for i in range(len(df))]
-                    st.session_state["import"] = df
-                    st.success(f"{len(df)} joueurs importés : ils sont utilisés dans toutes les pages.")
+                f.seek(0)
+                brut = pd.read_csv(f, sep=None, engine="python")
             except Exception as e:
                 st.error(f"Lecture impossible : {e}")
+            if brut is not None:
+                colonnes = list(brut.columns)
+                options = ["—"] + colonnes
+                st.markdown("**Correspondance des colonnes**")
+                corr, cs = {}, st.columns(4)
+                for i, cible in enumerate(["nom", "club", "age"] + list(m.BRUTES)):
+                    devine = o.deviner_colonne(cible, colonnes)
+                    choix = cs[i % 4].selectbox(COURTS.get(cible, cible), options,
+                                                index=options.index(devine) if devine else 0,
+                                                key=f"map_{f.name}_{f.size}_{cible}")
+                    corr[cible] = None if choix == "—" else choix
+                manque = [COURTS[k] for k in m.BRUTES if corr[k] is None]
+                if manque:
+                    st.warning("Colonnes à associer : " + ", ".join(manque))
+                if st.button("Importer ces données", disabled=bool(manque)):
+                    df2, ignores = o.standardiser(brut, corr, m.BRUTES)
+                    if df2.empty:
+                        st.error("Aucune ligne exploitable (valeurs manquantes ou non numériques).")
+                    else:
+                        st.session_state["import"] = df2
+                        msg = f"{len(df2)} joueurs importés : ils sont utilisés dans toutes les pages."
+                        if ignores:
+                            msg += f" {ignores} ligne(s) ignorée(s) : valeurs manquantes ou non numériques."
+                        flash(msg)
+                        st.rerun()
         if "import" in st.session_state and st.button("Revenir à la base fictive"):
             del st.session_state["import"]
             st.rerun()
+
+    with st.container(border=True):
+        st.markdown("**2 · Calibrer les plages sur les données**")
+        st.caption("Le min et le max de chaque mesure définissent les ensembles flous. Mesurez-les sur vos données "
+                   "réelles : plage observée (percentiles 1 à 99) élargie de 5 %.")
+        if "import" not in st.session_state:
+            st.info("Importez d'abord un fichier de données réelles pour calibrer les plages.")
+        else:
+            tab = o.plages_proposees(base(), m.BRUTES, variables)
+            st.dataframe(pd.DataFrame([{
+                "Mesure": COURTS.get(r["variable"], r["variable"]), "Unité": variables[r["variable"]]["unite"],
+                "Min actuel": r["min_actuel"], "Max actuel": r["max_actuel"],
+                "Min données": r["min_donnees"], "Max données": r["max_donnees"],
+                "Min proposé": r["min_propose"], "Max proposé": r["max_propose"],
+                "Hors plage (%)": r["hors_plage_pct"]} for r in tab]), hide_index=True)
+            hors = [COURTS.get(r["variable"], r["variable"]) for r in tab if r["hors_plage_pct"] > 0]
+            if hors:
+                st.warning("Des valeurs sortent de la plage actuelle (elles sont ramenées au bord) : " + ", ".join(hors) + ".")
+            adapter = st.checkbox("Adapter aussi les trapèzes proportionnellement (recommandé)", value=True)
+            c1, c2, _ = st.columns([1.2, 1.2, 2])
+            if c1.button("Appliquer les plages proposées"):
+                m.sauver("variables_avant_calibrage.json", variables)
+                nv = o.appliquer_plages(variables, {r["variable"]: (r["min_propose"], r["max_propose"]) for r in tab}, adapter)
+                m.sauver("variables.json", nv)
+                flash("Plages calibrées et enregistrées" + (" ; trapèzes adaptés." if adapter else "."))
+                st.rerun()
+            try:
+                avant = m.charger("variables_avant_calibrage.json")
+            except Exception:
+                avant = None
+            if avant and c2.button("Annuler le dernier calibrage"):
+                m.sauver("variables.json", avant)
+                flash("Calibrage annulé : variables restaurées.")
+                st.rerun()
     with st.container(border=True):
         st.markdown("**Base utilisée**")
         st.dataframe(base(), hide_index=True)
@@ -437,36 +711,25 @@ elif page == "Analyse":
     g, d = st.columns([1.2, 1])
     with g, st.container(border=True):
         fiche(meta, res, valeurs)
-    with d, st.container(border=True):
-        st.markdown("**Profil du joueur**")
-        fig = radar([(meta.get("nom", "Joueur"), valeurs, VERT)])
-        afficher_radar(fig, (1, 5, 1))
-        st.caption("Chaque axe est ramené entre 0 et 1 (réaction : plus c'est rapide, plus c'est loin du centre).")
+    with d:
+        with st.container(border=True):
+            st.markdown("**Profil du joueur**")
+            fig = radar([(meta.get("nom", "Joueur"), valeurs, VERT)])
+            afficher_radar(fig, (1, 10, 1))
+            st.caption("Chaque axe est ramené entre 0 et 1 (réaction : plus c'est rapide, plus c'est loin du centre).")
+        with st.container(border=True):
+            st.markdown("**Position sur le terrain**")
+            st.markdown(terrain_svg([("AG", meta.get("nom", "Joueur"), num(res))]), unsafe_allow_html=True)
     with st.container(border=True):
         st.subheader("Chemin de calcul")
         st.graphviz_chart(schema(nettoyer(valeurs), res))
-        for nom_sif, tr in res["trace"].items():
-            with st.expander(f"SIF {nom_sif} : résultat {tr['valeur']:.2f}", expanded=(nom_sif == "niveau")):
-                st.write("**1. Fuzzification**")
-                st.dataframe(pd.DataFrame(tr["fuzz"]).T.round(2))
-                st.write("**2. Règles déclenchées**")
-                actives = sorted([r for r in tr["regles"] if r["force"] > 0], key=lambda r: -r["force"])
-                if actives:
-                    st.dataframe(pd.DataFrame([{
-                        "SI": " ET ".join(f"{v} = {t}" for v, t in r["regle"]["si"].items()),
-                        "ALORS": r["regle"]["alors"], "force": round(r["force"], 2)} for r in actives[:10]]),
-                        hide_index=True)
-                    if len(actives) > 10:
-                        st.caption(f"10 règles affichées sur {len(actives)} déclenchées.")
-                    st.write("**3. Défuzzification**")
-                    fig = graphique_defuzz(variables[m.SIFS[nom_sif]["sortie"]], tr["forces"], tr["valeur"])
-                    afficher_radar(fig, (1, 3, 1))
-                else:
-                    st.warning("Aucune règle déclenchée : ajoutez des règles pour ce cas.")
+        vals = {**nettoyer(valeurs), **{cfg["sortie"]: res["trace"][nom]["valeur"] for nom, cfg in m.SIFS.items()}}
+        etapes_calcul(res, vals)
 
 # ---------- Variables ----------
 elif page == "Variables":
     hero("Variables", "Réglez ce que veulent dire faible, moyen et fort pour chaque mesure.")
+    montrer_flash()
     noms_v = {"vitesse_max": "Vitesse maximale", "acc_0_5": "Accélération 0-5 m", "acc_0_10": "Accélération 0-10 m",
               "vitesse_chgt": "Changement de direction", "distance_dep": "Distance de déplacement",
               "temps_reaction": "Temps de réaction", "dribble": "Dribble", "agilite": "Agilité (calculée)",
@@ -487,6 +750,9 @@ elif page == "Variables":
     var_v = variables[nom_v]
     st.markdown(f"<div class='lecture'><b>{noms_v.get(nom_v, nom_v)}</b> ({var_v['unite']}, de {var_v['min']:g} à "
                 f"{var_v['max']:g}) : {desc_v.get(nom_v, '')}</div>", unsafe_allow_html=True)
+    usages, est_brute = o.usages_variable(nom_v, regles, m.SIFS, m.BRUTES)
+    if usages:
+        st.caption("Utilisée par : " + " · ".join(f"SIF {u['sif']} ({u['role']}, {u['regles']} règles)" for u in usages))
     col_g, col_d = st.columns([1, 1.15])
     nouveaux = {}
     with col_g, st.container(border=True):
@@ -531,38 +797,271 @@ elif page == "Variables":
         else:
             st.error("Il faut a ≤ b ≤ c ≤ d pour chaque terme.")
 
+    with st.container(border=True):
+        st.markdown("**Suppression protégée**")
+        st.caption("Un terme ou une variable utilisé(e) par des règles ne peut pas être supprimé(e) : "
+                   "supprimez ou modifiez d'abord ces règles.")
+        c1, c2 = st.columns(2)
+        terme_sup = c1.selectbox("Terme à supprimer", list(var_v["termes"]), key=f"del_t_{nom_v}")
+        if c1.button("Supprimer ce terme", key=f"btn_t_{nom_v}"):
+            blocs = o.usages_terme(nom_v, terme_sup, regles, m.SIFS)
+            if blocs:
+                st.error(f"Impossible de supprimer le terme « {terme_sup} » : il est utilisé par {len(blocs)} règle(s).\n\n"
+                         + "\n".join(f"- SIF {s}, règle n°{i} : {p}" for s, i, p in blocs[:6])
+                         + (f"\n- … et {len(blocs) - 6} autres" if len(blocs) > 6 else ""))
+            elif len(var_v["termes"]) <= 2:
+                st.error("Une variable doit garder au moins 2 termes.")
+            else:
+                del variables[nom_v]["termes"][terme_sup]
+                m.sauver("variables.json", variables)
+                flash(f"Terme « {terme_sup} » supprimé.")
+                st.rerun()
+        c2.markdown("<div style='height:1.9rem'></div>", unsafe_allow_html=True)
+        if c2.button("Supprimer la variable", key=f"btn_v_{nom_v}"):
+            if usages or est_brute:
+                raisons = []
+                if est_brute:
+                    raisons.append("c'est une mesure de base du moteur")
+                for u in usages:
+                    raisons.append(f"sortie du SIF {u['sif']} (toutes ses {u['regles']} règles)" if u["role"] == "sortie"
+                                   else f"utilisée par {u['regles']} règle(s) du SIF {u['sif']}")
+                blocs = o.regles_avec_variable(nom_v, regles, m.SIFS)
+                st.error(f"Impossible de supprimer « {noms_v.get(nom_v, nom_v)} » : " + " ; ".join(raisons) + "."
+                         + ("\n\n" + "\n".join(f"- SIF {s}, règle n°{i} : {p}" for s, i, p in blocs[:6]) if blocs else "")
+                         + (f"\n- … et {len(blocs) - 6} autres" if len(blocs) > 6 else ""))
+            else:
+                del variables[nom_v]
+                m.sauver("variables.json", variables)
+                st.session_state.pop("v_nom", None)
+                flash(f"Variable « {nom_v} » supprimée.")
+                st.rerun()
+
 # ---------- Règles ----------
 elif page == "Règles":
     hero("Règles", "La logique du poste : SI les conditions sont vraies, ALORS le résultat.")
+    montrer_flash()
     desc_sif = {"agilite": "Déduit l'agilité du changement de direction, de la distance et du temps de réaction.",
                 "acceleration": "Déduit l'accélération de l'accélération sur 5 m et sur 10 m.",
                 "niveau": "Décision finale : combine vitesse, accélération, agilité et dribble en un niveau de 1 à 6."}
     sif_r = st.selectbox("Système d'inférence", list(m.SIFS), key="r_sif")
     cfg_r = m.SIFS[sif_r]
-    st.markdown(f"<div class='lecture'><b>SIF {sif_r}</b> : {desc_sif[sif_r]} <b>{len(regles[sif_r])}</b> règles. "
-                f"Une ligne = une règle ; une case vide = variable ignorée dans la règle.</div>", unsafe_allow_html=True)
-    lignes_r = [{**{v: r["si"].get(v) for v in cfg_r["entrees"]}, "alors": r["alors"]} for r in regles[sif_r]]
-    df_r = pd.DataFrame(lignes_r, columns=cfg_r["entrees"] + ["alors"])
-    colcfg = {v: st.column_config.SelectboxColumn(v, options=list(variables[v]["termes"])) for v in cfg_r["entrees"]}
-    colcfg["alors"] = st.column_config.SelectboxColumn(
-        "ALORS " + cfg_r["sortie"], options=list(variables[cfg_r["sortie"]]["termes"]), required=True)
-    with st.container(border=True):
-        edite = st.data_editor(df_r, column_config=colcfg, num_rows="dynamic", key=f"ed_{sif_r}")
-    if st.button("Enregistrer les règles"):
-        nouvelles = []
-        for _, row in edite.iterrows():
-            si = {v: row[v] for v in cfg_r["entrees"] if pd.notna(row[v])}
-            if si and pd.notna(row["alors"]):
-                nouvelles.append({"si": si, "alors": row["alors"]})
-        regles[sif_r] = nouvelles
+    entrees, sortie = cfg_r["entrees"], cfg_r["sortie"]
+    termes_sortie = list(variables[sortie]["termes"])
+    version = st.session_state.setdefault("v_regles", 0)
+    IGN = "— ignorer —"
+
+    def sauver_regles():
         m.sauver("regles.json", regles)
-        st.success(f"{len(nouvelles)} règles enregistrées")
-    with st.expander("Lire les règles en phrases"):
-        for r in regles[sif_r][:30]:
-            st.markdown("**SI** " + " **ET** ".join(f"{v} = {t}" for v, t in r["si"].items())
-                        + f" **ALORS** {cfg_r['sortie']} = {r['alors']}")
-        if len(regles[sif_r]) > 30:
-            st.caption(f"… et {len(regles[sif_r]) - 30} autres règles dans le tableau")
+        st.session_state["v_regles"] = st.session_state.get("v_regles", 0) + 1
+
+    st.markdown(f"<div class='lecture'><b>SIF {sif_r}</b> : {desc_sif.get(sif_r, '')} <b>{len(regles[sif_r])}</b> règles. "
+                f"Une règle peut ignorer des variables ; son <b>poids</b> (0,1 à 2) dit si elle compte moins ou plus que les autres.</div>",
+                unsafe_allow_html=True)
+    if o.moteur_gere_poids(m.evaluer, variables, regles, m.BRUTES) is False:
+        st.warning("Le moteur ne tient pas encore compte du poids des règles : il est enregistré dans regles.json "
+                   "mais sans effet sur le score. Dans moteur.py, multipliez la force de chaque règle par "
+                   "`r.get(\"poids\", 1)` (en gardant le résultat ≤ 1).")
+
+    onglets = st.tabs(["Éditeur en phrases", "Tableau", "Contrôle", "Import / Export"])
+
+    # ----- 1. éditeur en phrases + test -----
+    with onglets[0]:
+        with st.container(border=True):
+            st.markdown("**Nouvelle règle**")
+            cs = st.columns(len(entrees))
+            si = {}
+            for c, v in zip(cs, entrees):
+                choix = c.selectbox(COURTS.get(v, v), [IGN] + list(variables[v]["termes"]), key=f"nr_{sif_r}_{v}")
+                if choix != IGN:
+                    si[v] = choix
+            c1, c2 = st.columns(2)
+            alors = c1.selectbox(f"ALORS {sortie} =", termes_sortie, key=f"nr_{sif_r}_alors")
+            poids = c2.slider("Poids de la règle", 0.1, 2.0, 1.0, 0.1, key=f"nr_{sif_r}_poids",
+                              help="1 = règle normale ; 2 = compte double ; 0,5 = compte moitié moins.")
+            brouillon = {"si": si, "alors": alors, **({"poids": round(poids, 2)} if round(poids, 2) != 1 else {})}
+            if si:
+                st.markdown(f"<div class='lecture'>{esc(o.phrase(brouillon, sortie))}</div>", unsafe_allow_html=True)
+            else:
+                st.caption("Choisissez au moins une condition.")
+
+            st.markdown("**Tester avant d'ajouter**")
+            df_t = base()
+            nom_t = st.selectbox("Joueur de test", df_t["nom"], key="nr_test")
+            if si:
+                j_t = df_t[df_t["nom"] == nom_t].iloc[0].to_dict()
+                tests = {**regles, sif_r: regles[sif_r] + [brouillon]}
+                try:
+                    avant, apres = analyser(j_t), m.evaluer(nettoyer(j_t), variables, tests)
+                except Exception as e:
+                    st.error(f"Test impossible : {e}")
+                else:
+                    ecart = apres["score"] - avant["score"]
+                    t1, t2, t3 = st.columns(3)
+                    t1.markdown(tuile(f"{avant['score']:.1f}", "Score avant"), unsafe_allow_html=True)
+                    t2.markdown(tuile(f"{apres['score']:.1f}", "Score avec la règle"), unsafe_allow_html=True)
+                    t3.markdown(tuile(f"{ecart:+.1f}", "Écart", bon=ecart >= -0.05), unsafe_allow_html=True)
+                    st.markdown(f"<div style='margin:.6rem 0'>{pill(num(avant))} → {pill(num(apres))}</div>", unsafe_allow_html=True)
+                    if abs(ecart) < 0.05:
+                        st.caption("Cette règle ne change pas le score de ce joueur (ses conditions ne se déclenchent pas, ou le moteur ignore le poids).")
+                    if st.checkbox("Mesurer l'impact sur toute la base", key=f"imp_{sif_r}"):
+                        lignes = []
+                        for _, r in df_t.head(300).iterrows():
+                            jj = r.to_dict()
+                            a, b = analyser(jj), m.evaluer(nettoyer(jj), variables, tests)
+                            lignes.append({"Joueur": r.get("nom", "?"), "Avant": round(a["score"], 1),
+                                           "Après": round(b["score"], 1), "Écart": round(b["score"] - a["score"], 1),
+                                           "na": num(a), "nb": num(b)})
+                        imp = pd.DataFrame(lignes)
+                        chg = imp[imp["Écart"].abs() >= 0.05]
+                        niv = int((imp["na"] != imp["nb"]).sum())
+                        st.markdown(f"<div class='lecture'><b>{len(chg)}</b> joueur(s) sur {len(imp)} changent de score, "
+                                    f"dont <b>{niv}</b> changent de niveau.</div>", unsafe_allow_html=True)
+                        if len(chg):
+                            chg = chg.assign(Niveau=chg["na"].astype(str) + " → " + chg["nb"].astype(str))
+                            chg = chg.reindex(chg["Écart"].abs().sort_values(ascending=False).index).head(10)
+                            st.dataframe(chg[["Joueur", "Avant", "Après", "Écart", "Niveau"]], hide_index=True)
+            else:
+                st.caption("Composez une règle pour voir son effet sur le joueur choisi.")
+
+            if st.button("Ajouter la règle", disabled=not si, key=f"add_{sif_r}"):
+                existantes = regles[sif_r]
+                memes = [i for i, r in enumerate(existantes, 1) if isinstance(r.get("si"), dict) and o.cle_si(r) == o.cle_si(brouillon)]
+                if any(existantes[i - 1].get("alors") == alors for i in memes):
+                    st.warning("Cette règle existe déjà.")
+                else:
+                    existantes.append(brouillon)
+                    sauver_regles()
+                    if memes:
+                        flash(f"Règle ajoutée. Attention : elle contredit la règle n°{memes[0]} (mêmes conditions, autre résultat).", "warning")
+                    else:
+                        flash("Règle ajoutée.")
+                    st.rerun()
+
+        with st.expander(f"Règles existantes ({len(regles[sif_r])})"):
+            filtre = st.text_input("Filtrer", key=f"flt_{sif_r}", placeholder="ex : dribble = fort")
+            etiquettes = [(i, o.phrase(r, sortie)) for i, r in enumerate(regles[sif_r], 1) if isinstance(r, dict)]
+            visibles = [(i, p) for i, p in etiquettes if filtre.lower() in p.lower()]
+            st.dataframe(pd.DataFrame({"n°": [i for i, _ in visibles], "Règle": [p for _, p in visibles]}),
+                         hide_index=True, height=300)
+            a_suppr = st.multiselect("Supprimer des règles", [f"{i}. {p}" for i, p in visibles], key=f"del_{sif_r}_{version}")
+            if st.button("Supprimer la sélection", disabled=not a_suppr, key=f"delbtn_{sif_r}"):
+                idx = {int(e.split(".", 1)[0]) - 1 for e in a_suppr}
+                regles[sif_r] = [r for i, r in enumerate(regles[sif_r]) if i not in idx]
+                sauver_regles()
+                flash(f"{len(idx)} règle(s) supprimée(s).")
+                st.rerun()
+
+    # ----- 2. tableau (avec poids) -----
+    with onglets[1]:
+        st.caption("Une ligne = une règle ; une case vide = variable ignorée ; le poids vaut 1 par défaut.")
+        lignes_r = [{**{v: r["si"].get(v) for v in entrees}, "alors": r["alors"], "poids": float(r.get("poids", 1.0))}
+                    for r in regles[sif_r]]
+        df_r = pd.DataFrame(lignes_r, columns=entrees + ["alors", "poids"])
+        colcfg = {v: st.column_config.SelectboxColumn(v, options=list(variables[v]["termes"])) for v in entrees}
+        colcfg["alors"] = st.column_config.SelectboxColumn("ALORS " + sortie, options=termes_sortie, required=True)
+        colcfg["poids"] = st.column_config.NumberColumn("Poids", min_value=0.1, max_value=2.0, step=0.1, format="%.1f")
+        with st.container(border=True):
+            edite = st.data_editor(df_r, column_config=colcfg, num_rows="dynamic", key=f"ed_{sif_r}_{version}")
+        if st.button("Enregistrer les règles", key=f"save_{sif_r}"):
+            nouvelles = []
+            for _, row in edite.iterrows():
+                cond = {v: row[v] for v in entrees if pd.notna(row[v])}
+                if cond and pd.notna(row["alors"]):
+                    r = {"si": cond, "alors": row["alors"]}
+                    p = 1.0 if pd.isna(row["poids"]) else round(float(row["poids"]), 2)
+                    if p != 1:
+                        r["poids"] = p
+                    nouvelles.append(r)
+            regles[sif_r] = nouvelles
+            sauver_regles()
+            flash(f"{len(nouvelles)} règles enregistrées.")
+            st.rerun()
+
+    # ----- 3. contrôle -----
+    with onglets[2]:
+        rs = regles[sif_r]
+        invalides = [(i, pb) for i, r in enumerate(rs, 1) if (pb := o.valider_regle(r, cfg_r, variables))]
+        doublons, contradictions = o.doublons_et_contradictions(rs)
+        manque, total = o.combinaisons_non_couvertes(rs, cfg_r, variables)
+        k = st.columns(4)
+        k[0].markdown(tuile(len(rs), "Règles"), unsafe_allow_html=True)
+        k[1].markdown(tuile(len(doublons), "Doublons", bon=not doublons), unsafe_allow_html=True)
+        k[2].markdown(tuile(len(contradictions), "Contradictions", bon=not contradictions), unsafe_allow_html=True)
+        k[3].markdown(tuile("n/a" if manque is None else f"{len(manque)} / {total}", "Combinaisons non couvertes",
+                            bon=manque is not None and not manque), unsafe_allow_html=True)
+        st.markdown("<div style='height:.8rem'></div>", unsafe_allow_html=True)
+        if not (invalides or doublons or contradictions or manque):
+            st.success("Aucun problème détecté : règles valides, sans doublon ni contradiction, toutes les combinaisons sont couvertes.")
+        if invalides:
+            with st.expander(f"Règles invalides ({len(invalides)})", expanded=True):
+                for i, pb in invalides[:30]:
+                    st.markdown(f"- règle n°{i} : " + " ; ".join(pb))
+        if doublons:
+            with st.expander(f"Doublons ({len(doublons)})", expanded=True):
+                for a, b in doublons[:30]:
+                    st.markdown(f"- règles n°{a} et n°{b} : `{o.phrase(rs[b - 1], sortie)}`")
+        if contradictions:
+            with st.expander(f"Contradictions ({len(contradictions)})", expanded=True):
+                st.caption("Mêmes conditions mais résultats différents : le moteur combine les deux, ce qui donne un résultat flou.")
+                for a, b in contradictions[:30]:
+                    st.markdown(f"- règles n°{a} (→ {rs[a - 1]['alors']}) et n°{b} (→ {rs[b - 1]['alors']}) : "
+                                f"`{' ET '.join(f'{v} = {t}' for v, t in rs[a - 1]['si'].items())}`")
+        if manque is None:
+            st.info(f"{total} combinaisons possibles : trop nombreuses pour être listées.")
+        elif manque:
+            with st.expander(f"Combinaisons non couvertes ({len(manque)} sur {total})"):
+                st.caption("Aucune règle ne s'applique à ces cas : un joueur dans cette situation n'est pas évalué correctement.")
+                st.dataframe(pd.DataFrame(manque).head(200), hide_index=True)
+
+    # ----- 4. import / export -----
+    with onglets[3]:
+        e1, e2 = st.columns(2)
+        e1.download_button(f"Exporter le système « {sif_r} » (JSON)", o.exporter_json(regles, sif_r),
+                           file_name=f"regles_{sif_r}.json", mime="application/json", key=f"exp_{sif_r}")
+        e2.download_button("Exporter tous les systèmes (JSON)", o.exporter_json(regles),
+                           file_name="regles_scout_flou.json", mime="application/json", key="exp_all")
+        with st.container(border=True):
+            st.markdown("**Importer des règles**")
+            st.caption("Format : {\"niveau\": [{\"si\": {\"dribble\": \"fort\"}, \"alors\": \"niveau5\", \"poids\": 1.5}, …]} "
+                       "ou une simple liste de règles (rattachée au système choisi plus haut).")
+            up = st.file_uploader("Fichier JSON de règles", type=["json"], key=f"imp_json_{version}")
+            if up is not None:
+                try:
+                    texte = up.getvalue().decode("utf-8-sig")
+                except UnicodeDecodeError:
+                    texte = ""
+                valides, erreurs = o.lire_import(texte, m.SIFS, variables, sif_r)
+                total_v = sum(len(v) for v in valides.values())
+                if valides:
+                    st.success(f"{total_v} règle(s) valide(s) : " + ", ".join(f"{s} ({len(v)})" for s, v in valides.items()))
+                if erreurs:
+                    with st.expander(f"{len(erreurs)} problème(s) dans le fichier", expanded=not valides):
+                        for e in erreurs[:20]:
+                            st.markdown(f"- {e}")
+                mode = st.radio("Mode", ["Ajouter aux règles existantes (sans doublon)", "Remplacer les systèmes présents dans le fichier"],
+                                key=f"imp_mode_{version}")
+                if st.button("Appliquer l'import", disabled=not valides, key=f"imp_ok_{version}"):
+                    m.sauver("regles_avant_import.json", regles)
+                    ignorees = 0
+                    for s, rs_new in valides.items():
+                        if mode.startswith("Ajouter"):
+                            regles[s], n_ign = o.fusionner(regles.get(s, []), rs_new)
+                            ignorees += n_ign
+                        else:
+                            regles[s] = rs_new
+                    sauver_regles()
+                    flash(f"{total_v} règle(s) importée(s)" + (f" ({ignorees} doublon(s) ignoré(s))." if ignorees else "."))
+                    st.rerun()
+        try:
+            avant_imp = m.charger("regles_avant_import.json")
+        except Exception:
+            avant_imp = None
+        if avant_imp and st.button("Annuler le dernier import", key=f"imp_undo_{version}"):
+            regles.clear()
+            regles.update(avant_imp)
+            sauver_regles()
+            flash("Règles restaurées avant le dernier import.")
+            st.rerun()
 
 # ---------- Classement ----------
 elif page == "Classement":
@@ -575,12 +1074,23 @@ elif page == "Classement":
         for i, col in enumerate(cols):
             r = cl.iloc[i]
             col.markdown(f"<div class='pod'><div class='rg'>{['🥇', '🥈', '🥉'][i]}</div>"
-                         f"<div class='nm'>{r['nom']}</div><div class='sous'>{propre(r['club'])}</div>"
+                         f"<div class='nm'>{esc(str(r['nom']))}</div><div class='sous'>{propre(r['club'])}</div>"
                          f"<div class='sc'>{r['score']:.1f}</div>{pill(int(r['niveau']))}</div>",
                          unsafe_allow_html=True)
         st.markdown("<div style='height:1rem'></div>", unsafe_allow_html=True)
+    if len(cl):
+        top = cl.head(5)
+        with st.container(border=True):
+            st.markdown("**Couloir gauche : les 5 meilleurs ailiers**")
+            tg, td = st.columns([1.5, 1])
+            tg.markdown(terrain_svg([(str(i + 1), r["nom"], int(r["niveau"])) for i, r in top.iterrows()]),
+                        unsafe_allow_html=True)
+            td.markdown("".join(
+                f"<div class='vrow'><span class='n' style='width:24px;font-weight:700;color:#163B32'>{i + 1}</span>"
+                f"<span class='n' style='width:auto;flex:1;color:#1B2B26'>{esc(str(r['nom']))}</span>"
+                f"<span class='x'>{r['score']:.1f}</span></div>" for i, r in top.iterrows()), unsafe_allow_html=True)
     lignes = "".join(
-        f"<tr><td><b>{i + 1}</b></td><td><b>{r['nom']}</b></td><td>{propre(r['club'])}</td>"
+        f"<tr><td><b>{i + 1}</b></td><td><b>{esc(str(r['nom']))}</b></td><td>{propre(r['club'])}</td>"
         f"<td>{propre(r['age'])}</td><td>{pill(int(r['niveau']))}</td>"
         f"<td><div class='sb'><i style='width:{r['score']:.0f}%;background:{NIV_COUL[int(r['niveau'])]}'></i></div></td>"
         f"<td><b>{r['score']:.1f}</b></td></tr>" for i, r in cl.iterrows())
