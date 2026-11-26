@@ -1,6 +1,9 @@
 import base64
 import html as _html
+import io
+import json
 import re
+import time
 import requests
 from pathlib import Path
 import numpy as np
@@ -10,6 +13,7 @@ import matplotlib.pyplot as plt
 import moteur as m
 import outils as o
 
+_T0 = time.perf_counter()
 esc = _html.escape
 VERT, ACCENT, GRIS = "#163B32", "#B7D96C", "#6B7A74"
 NIV_COUL = {1: "#C0392B", 2: "#E67E22", 3: "#E0B400", 4: "#8DB92E", 5: "#3FA66B", 6: "#163B32"}
@@ -142,6 +146,11 @@ table.cl tr:hover td{background:#F7FAF8}
 .stApp .stButton>button:disabled{background:#E4E9E6}
 .stApp .stButton>button:disabled *{color:#8A9690!important}
 
+/* niveau nuancé */
+.nuance{display:flex;height:12px;border-radius:8px;overflow:hidden;background:#E8EFEA;margin:.4rem 0}
+.nuance i{display:block;height:100%;transform-origin:left;animation:grow .9s cubic-bezier(.22,.8,.3,1) both}
+.nl{font-size:.82rem;margin:.2rem 0}
+
 /* carte joueur */
 @keyframes brille{0%{transform:translateX(-130%)}55%,100%{transform:translateX(230%)}}
 @keyframes montee{from{transform:scaleY(0)}to{transform:scaleY(1)}}
@@ -183,8 +192,16 @@ variables, regles = m.charger("variables.json"), m.charger("regles.json")
 
 
 # ---------- Outils de calcul ----------
+@st.cache_data(show_spinner=False)
+def _csv_base(chemin, modif):
+    return pd.read_csv(chemin)
+
+
 def base():
-    return st.session_state["import"] if "import" in st.session_state else pd.read_csv(m.DATA / "joueurs.csv")
+    if "import" in st.session_state:
+        return st.session_state["import"]
+    p = m.DATA / "joueurs.csv"
+    return _csv_base(str(p), p.stat().st_mtime)
 
 
 def nettoyer(j):
@@ -199,18 +216,38 @@ def num(res):
     return int(res["niveau"].replace("niveau", ""))
 
 
+def nuance(res):
+    """Niveau nuancé : part de chaque niveau voisin, [(niveau, %)] du plus au moins important (somme = 100)."""
+    deg = res.get("degres") or m.fuzzifier(res["score"], variables["niveau"])
+    tot = sum(deg.values())
+    if tot <= 0:
+        return [(num(res), 100)]
+    liste = sorted(((int(t.replace("niveau", "")), d / tot * 100) for t, d in deg.items() if d > 0), key=lambda x: -x[1])
+    liste = [(n, round(p)) for n, p in liste if round(p) >= 1]
+    liste[0] = (liste[0][0], liste[0][1] + 100 - sum(p for _, p in liste))  # la somme fait toujours 100
+    return liste
+
+
 def norm(k, x):
     v = (x - variables[k]["min"]) / (variables[k]["max"] - variables[k]["min"])
     return 1 - v if k == "temps_reaction" else v
 
 
-def classement(df):
+@st.cache_data(show_spinner=False)
+def _classement(df, cle_variables, cle_regles):
+    """cle_variables / cle_regles ne servent que de clé de cache : tout recalcul quand elles changent."""
     lignes = []
     for _, r in df.iterrows():
         res = analyser(r.to_dict())
+        nu = nuance(res)
         lignes.append({"nom": r.get("nom", "?"), "club": r.get("club", ""), "age": r.get("age", ""),
-                       "niveau": num(res), "score": round(res["score"], 1)})
+                       "niveau": num(res), "score": round(res["score"], 1), "pct": nu[0][1],
+                       "voisin": nu[1][0] if len(nu) > 1 else 0, "pct_voisin": nu[1][1] if len(nu) > 1 else 0})
     return pd.DataFrame(lignes).sort_values("score", ascending=False).reset_index(drop=True)
+
+
+def classement(df):
+    return _classement(df, json.dumps(variables, sort_keys=True), json.dumps(regles, sort_keys=True))
 
 
 # ---------- Outils d'affichage ----------
@@ -220,6 +257,13 @@ def hero(titre, sous):
 
 def pill(n):
     return f"<span class='pill' style='background:{NIV_COUL[n]}'>Niveau {n} · {NIV_NOM[n]}</span>"
+
+
+def pill_n(r):
+    """Pastille du niveau + part du niveau voisin (ligne du classement)."""
+    n = int(r["niveau"])
+    reste = f" <span class='sous'>{int(r['pct'])} %" + (f" · proche N{int(r['voisin'])} ({int(r['pct_voisin'])} %)" if r["voisin"] else "") + "</span>"
+    return pill(n) + reste
 
 
 def propre(x):
@@ -235,8 +279,31 @@ _UA = {"User-Agent": "ScoutFlou/1.0 (projet universitaire; https://github.com/ma
 _MIME = {"jpg": "jpeg", "jpeg": "jpeg", "png": "png", "webp": "webp", "gif": "gif"}
 
 
+@st.cache_data(show_spinner=False)
+def _vignette(chemin, modif):
+    """Photo réduite à 260 px (JPEG léger), calculée une seule fois par fichier."""
+    try:
+        from PIL import Image
+        img = Image.open(chemin)
+        img.thumbnail((260, 260))
+        buf = io.BytesIO()
+        img.convert("RGB").save(buf, "JPEG", quality=85)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        f = Path(chemin)
+        if f.stat().st_size > 300_000:  # trop lourde pour être renvoyée à chaque clic
+            return None
+        return f"data:image/{_MIME.get(f.suffix[1:].lower(), 'jpeg')};base64," + base64.b64encode(f.read_bytes()).decode()
+
+
 def _data_uri(f):
-    return f"data:image/{_MIME.get(f.suffix[1:].lower(), 'jpeg')};base64," + base64.b64encode(f.read_bytes()).decode()
+    return _vignette(str(f), f.stat().st_mtime)
+
+
+@st.cache_resource
+def _echecs():
+    """Photos Wikipédia introuvables : {titre: heure}, mémorisées pour toutes les sessions (nouvel essai après 10 min)."""
+    return {}
 
 
 def photo_wikipedia(titre):
@@ -244,8 +311,8 @@ def photo_wikipedia(titre):
     slug = re.sub(r"[^a-z0-9]+", "_", titre.lower()).strip("_")
     copies = list(_AUTO.glob(slug + ".*")) if _AUTO.exists() else []
     if not copies:
-        echecs = st.session_state.setdefault("photo_echecs", set())
-        if titre in echecs:
+        echecs = _echecs()
+        if time.time() - echecs.get(titre, 0) < 600:
             return None
         try:
             r = requests.get("https://en.wikipedia.org/w/api.php", headers=_UA, timeout=8, params={
@@ -253,7 +320,7 @@ def photo_wikipedia(titre):
                 "prop": "pageimages", "piprop": "thumbnail", "pithumbsize": 400})
             url = (next(iter(r.json()["query"]["pages"].values())).get("thumbnail") or {}).get("source")
             if not url:
-                echecs.add(titre)
+                echecs[titre] = time.time()
                 return None
             img = requests.get(url, headers=_UA, timeout=15)
             img.raise_for_status()
@@ -263,7 +330,7 @@ def photo_wikipedia(titre):
             copies = [_AUTO / f"{slug}.{ext}"]
             copies[0].write_bytes(img.content)
         except Exception:
-            echecs.add(titre)
+            echecs[titre] = time.time()
             return None
     return _data_uri(copies[0])
 
@@ -317,7 +384,7 @@ def fiche(meta, res, j):
     n = num(res)
     st.markdown(carte(meta, res, j)
                 + f"<div style='margin:1rem 0 .4rem'>{jauge_svg(res['score'], n)}</div>"
-                + barres(j), unsafe_allow_html=True)
+                + barre_nuance(res) + "<div style='height:.5rem'></div>" + barres(j), unsafe_allow_html=True)
 
 
 def radar(joueurs):
@@ -398,12 +465,20 @@ def choisir_joueur(cle):
         nom = st.selectbox("Joueur", df["nom"], key=f"sel_{cle}")
         ligne = df[df["nom"] == nom].iloc[0].to_dict()
         return ligne, ligne
+    nom = st.text_input("Nom du joueur", key=f"nom_{cle}")
+
     cs, joueur = st.columns(4), {}
     for i, k in enumerate(m.BRUTES):
         v = variables[k]
-        joueur[k] = cs[i % 4].number_input(f"{COURTS[k]} ({v['unite']})", float(v["min"]), float(v["max"]),
-                                           float(v["min"] + (v["max"] - v["min"]) / 2), key=f"man_{cle}_{k}")
-    return {"nom": "Joueur saisi"}, joueur
+        joueur[k] = cs[i % 4].number_input(
+            f"{COURTS[k]} ({v['unite']})",
+            float(v["min"]),
+            float(v["max"]),
+            float(v["min"] + (v["max"] - v["min"]) / 2),
+            key=f"man_{cle}_{k}"
+        )
+
+    return {"nom": nom.strip() or "Joueur saisi"}, joueur
 
 
 # ---------- Carte joueur, terrain, tableau de bord, étapes du calcul ----------
@@ -424,19 +499,32 @@ def carte(meta, res, j):
     nom = esc(str(meta.get("nom", "Joueur saisi")))
     club, age = propre(meta.get("club", "")), propre(meta.get("age", ""))
     det = " · ".join(x for x in (club, f"{age} ans" if age else "") if x) or "Ailier gauche"
+    nu = nuance(res)
+    voisin = f"<br>proche du niveau {nu[1][0]} ({nu[1][1]} %)" if len(nu) > 1 else ""
     stats = "".join(f"<div class='cs'><b style='color:{acc}'>{round(norm(k, jn[k]) * 99)}</b>"
                     f"<span>{ABREV.get(k, k[:3].upper())}</span></div>" for k in m.BRUTES)
     return (f"<div class='carte' style='background:{fond};color:{txt}'>"
             f"<div class='haut'><div><div class='sc'>{res['score']:.0f}</div><div class='pos'>AG</div>"
-            f"<div class='nv' style='color:{acc}'>NIVEAU {n}<br>{NIV_NOM[n].upper()}</div></div>"
+            f"<div class='nv' style='color:{acc}'>NIVEAU {n} · {nu[0][1]} %<br>{NIV_NOM[n].upper()}{voisin}</div></div>"
             f"{avatar(meta, 108, 'border:3px solid rgba(255,255,255,.8);')}</div>"
             f"<div class='nom'>{nom}</div><div class='det'>{det}</div><div class='sep'></div>"
             f"<div class='stats'>{stats}</div></div>")
 
 
+def barre_nuance(res):
+    """Barre empilée : part de chaque niveau pour le score du joueur."""
+    nu = nuance(res)
+    segs = "".join(f"<i style='width:{p}%;background:{NIV_COUL[n]}' title='Niveau {n} : {p} %'></i>" for n, p in nu)
+    txt = " · ".join(f"<b>Niveau {n}</b> {NIV_NOM[n]} {p} %" for n, p in nu)
+    note = ("Joueur à la frontière entre deux niveaux : à suivre." if len(nu) > 1 and nu[0][1] < 60
+            else "Niveau net." if len(nu) == 1 else "Niveau plutôt net, avec un voisin proche.")
+    return (f"<div class='sous' style='margin-top:.9rem'><b>Niveau nuancé</b></div><div class='nuance'>{segs}</div>"
+            f"<div class='nl'>{txt}</div><div class='sous'>{note}</div>")
+
+
 def terrain_svg(points):
     """Terrain vu de dessus (l'attaque va vers la droite : le couloir gauche est en haut).
-    points : liste de (étiquette, nom, niveau)."""
+    points : liste de (étiquette, nom, niveau[, niveau voisin]) ; l'anneau prend la couleur du niveau voisin."""
     W, H = 340, 220
     ln = "stroke='#FFFFFF' stroke-opacity='.8' stroke-width='1.5' fill='none'"
     s = [f"<svg viewBox='0 0 {W} {H}' width='100%' style='max-width:560px;display:block;margin:auto'>",
@@ -454,9 +542,11 @@ def terrain_svg(points):
         pos = [(262, 30)]
     else:
         pos = [(300 - i * (110 / max(n - 1, 1)), 28 if i % 2 == 0 else 48) for i in range(n)]
-    for (lab, nom, niv), (x, y) in zip(points, pos):
+    for pt, (x, y) in zip(points, pos):
+        lab, nom, niv = pt[:3]
+        anneau = NIV_COUL[pt[3]] if len(pt) > 3 and pt[3] else "#FFFFFF"
         s.append(f"<g style='transform-box:fill-box;transform-origin:center' class='pop'>"
-                 f"<circle cx='{x:.0f}' cy='{y}' r='12' fill='{NIV_COUL[niv]}' stroke='#FFFFFF' stroke-width='2'/>"
+                 f"<circle cx='{x:.0f}' cy='{y}' r='12' fill='{NIV_COUL[niv]}' stroke='{anneau}' stroke-width='3'/>"
                  f"<text x='{x:.0f}' y='{y + 4}' text-anchor='middle' font-size='11' font-weight='700' fill='#FFFFFF'>{esc(str(lab))}</text></g>")
         if n == 1:
             s.append(f"<text x='{x:.0f}' y='{y + 25}' text-anchor='middle' font-size='10' font-weight='700' fill='#FFFFFF'>{esc(str(nom))}</text>")
@@ -580,6 +670,7 @@ for p in PAGES:
 page = st.session_state["page"]
 st.sidebar.markdown("---")
 st.sidebar.caption("Projet SIF · Systèmes d'inférence flous")
+afficher_temps = st.sidebar.checkbox("Mesurer le temps d'affichage", key="debug_temps")
 
 # ---------- Accueil ----------
 if page == "Accueil":
@@ -594,7 +685,7 @@ if page == "Accueil":
                      unsafe_allow_html=True)
     st.markdown("<div class='lecture'><b>Comment ça marche ?</b> Les mesures du joueur sont d'abord transformées en "
                 "degrés (faible, moyen, fort), puis des règles SI… ALORS les combinent, et un calcul final "
-                "(centre de gravité) donne un score sur 100, converti en niveau.</div>", unsafe_allow_html=True)
+                "(centre de gravité) donne un score sur 100, converti en niveau, avec la part de chaque niveau voisin (niveau nuancé).</div>", unsafe_allow_html=True)
     if len(cl):
         g, d = st.columns([1.25, 1])
         with g, st.container(border=True):
@@ -719,7 +810,7 @@ elif page == "Analyse":
             st.caption("Chaque axe est ramené entre 0 et 1 (réaction : plus c'est rapide, plus c'est loin du centre).")
         with st.container(border=True):
             st.markdown("**Position sur le terrain**")
-            st.markdown(terrain_svg([("AG", meta.get("nom", "Joueur"), num(res))]), unsafe_allow_html=True)
+            st.markdown(terrain_svg([("AG", meta.get("nom", "Joueur"), num(res), nuance(res)[1][0] if len(nuance(res)) > 1 else None)]), unsafe_allow_html=True)
     with st.container(border=True):
         st.subheader("Chemin de calcul")
         st.graphviz_chart(schema(nettoyer(valeurs), res))
@@ -1075,15 +1166,16 @@ elif page == "Classement":
             r = cl.iloc[i]
             col.markdown(f"<div class='pod'><div class='rg'>{['🥇', '🥈', '🥉'][i]}</div>"
                          f"<div class='nm'>{esc(str(r['nom']))}</div><div class='sous'>{propre(r['club'])}</div>"
-                         f"<div class='sc'>{r['score']:.1f}</div>{pill(int(r['niveau']))}</div>",
+                         f"<div class='sc'>{r['score']:.1f}</div>{pill_n(r)}</div>",
                          unsafe_allow_html=True)
         st.markdown("<div style='height:1rem'></div>", unsafe_allow_html=True)
     if len(cl):
         top = cl.head(5)
         with st.container(border=True):
             st.markdown("**Couloir gauche : les 5 meilleurs ailiers**")
+            st.caption("Couleur du rond = niveau ; couleur de l'anneau = niveau voisin le plus proche.")
             tg, td = st.columns([1.5, 1])
-            tg.markdown(terrain_svg([(str(i + 1), r["nom"], int(r["niveau"])) for i, r in top.iterrows()]),
+            tg.markdown(terrain_svg([(str(i + 1), r["nom"], int(r["niveau"]), int(r["voisin"]) or None) for i, r in top.iterrows()]),
                         unsafe_allow_html=True)
             td.markdown("".join(
                 f"<div class='vrow'><span class='n' style='width:24px;font-weight:700;color:#163B32'>{i + 1}</span>"
@@ -1091,7 +1183,7 @@ elif page == "Classement":
                 f"<span class='x'>{r['score']:.1f}</span></div>" for i, r in top.iterrows()), unsafe_allow_html=True)
     lignes = "".join(
         f"<tr><td><b>{i + 1}</b></td><td><b>{esc(str(r['nom']))}</b></td><td>{propre(r['club'])}</td>"
-        f"<td>{propre(r['age'])}</td><td>{pill(int(r['niveau']))}</td>"
+        f"<td>{propre(r['age'])}</td><td>{pill_n(r)}</td>"
         f"<td><div class='sb'><i style='width:{r['score']:.0f}%;background:{NIV_COUL[int(r['niveau'])]}'></i></div></td>"
         f"<td><b>{r['score']:.1f}</b></td></tr>" for i, r in cl.iterrows())
     st.markdown("<table class='cl'><tr><th>#</th><th>Joueur</th><th>Club</th><th>Âge</th><th>Niveau</th>"
@@ -1132,3 +1224,6 @@ elif page == "Comparer":
     else:
         st.markdown(f"<div class='lecture'><b>{n1 if ecart > 0 else n2}</b> a le meilleur score, "
                     f"avec <b>{abs(ecart):.1f}</b> points d'écart.</div>", unsafe_allow_html=True)
+
+if afficher_temps:
+    st.sidebar.caption(f"Page calculée en {time.perf_counter() - _T0:.2f} s")

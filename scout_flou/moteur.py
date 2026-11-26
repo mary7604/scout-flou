@@ -66,13 +66,15 @@ def inferer_sif(nom, valeurs, variables, regles):
         if not r["si"]:
             continue
         f = min(fuzz[v][t] for v, t in r["si"].items())          # ET = min
+        f = min(1.0, f * r.get("poids", 1))                       # poids de la règle (1 par défaut)
         details.append({"regle": r, "force": f})
         forces[r["alors"]] = max(forces.get(r["alors"], 0), f)    # OU = max
     return defuzzifier(variables[cfg["sortie"]], forces), {"fuzz": fuzz, "regles": details, "forces": forces}
 
 
 def evaluer(joueur, variables, regles):
-    """Chaîne agilite -> acceleration -> niveau pour un joueur (dict de valeurs brutes)."""
+    """Chaîne agilite -> acceleration -> niveau pour un joueur (dict de valeurs brutes).
+    Renvoie aussi `degres` : degré d'appartenance du score à chaque niveau (niveau nuancé)."""
     vals = {k: float(joueur[k]) for k in BRUTES}
     trace = {}
     for nom, cfg in SIFS.items():
@@ -82,14 +84,4 @@ def evaluer(joueur, variables, regles):
         trace[nom]["valeur"] = v
         vals[cfg["sortie"]] = v
     degres = fuzzifier(vals["niveau"], variables["niveau"])
-    return {"score": vals["niveau"], "niveau": max(degres, key=degres.get), "trace": trace}
-
-def courbe_agregee(var, forces):
-    """Calcule la courbe résultante pour l'affichage graphique."""
-    xs = np.linspace(var["min"], var["max"], 501)
-    mu = np.zeros_like(xs)
-    for t, f in forces.items():
-        if f > 0:
-            courbe = np.array([trapeze(x, *var["termes"][t]) for x in xs])
-            mu = np.maximum(mu, np.minimum(f, courbe))
-    return xs, mu
+    return {"score": vals["niveau"], "niveau": max(degres, key=degres.get), "degres": degres, "trace": trace}
