@@ -1,0 +1,37 @@
+{
+ "sifs": {
+  "agilite": {
+   "entrees": [
+    "vitesse_chgt",
+    "distance_dep",
+    "temps_reaction"
+   ],
+   "sortie": "agilite"
+  },
+  "acceleration": {
+   "entrees": [
+    "acc_0_5",
+    "acc_0_10"
+   ],
+   "sortie": "acceleration"
+  },
+  "niveau": {
+   "entrees": [
+    "vitesse_max",
+    "acceleration",
+    "agilite",
+    "dribble"
+   ],
+   "sortie": "niveau"
+  }
+ },
+ "brutes": [
+  "vitesse_max",
+  "acc_0_5",
+  "acc_0_10",
+  "vitesse_chgt",
+  "distance_dep",
+  "temps_reaction",
+  "dribble"
+ ]
+}

@@ -11,6 +11,7 @@ import pandas as pd
 import streamlit as st
 import matplotlib.pyplot as plt
 import moteur as m
+from ajout_variable import formulaire_ajout
 import outils as o
 
 _T0 = time.perf_counter()
@@ -21,6 +22,21 @@ NIV_NOM = {1: "Faible", 2: "Limité", 3: "Correct", 4: "Bon", 5: "Très bon", 6:
 COURTS = {"vitesse_max": "Vitesse max", "acc_0_5": "Accél. 0-5 m", "acc_0_10": "Accél. 0-10 m",
           "vitesse_chgt": "Changement de direction", "distance_dep": "Distance de déplacement",
           "temps_reaction": "Temps de réaction", "dribble": "Dribble"}
+
+
+class _Noms(dict):
+    """Noms lisibles : une variable ajoutée absente du dictionnaire prend son libellé."""
+    def __missing__(self, k):
+        return m.libelle(k)
+
+    def get(self, k, defaut=None):
+        if k in self:
+            return self[k]
+        lib = m.libelle(k)
+        return lib if lib != k else defaut
+
+
+COURTS = _Noms(COURTS)
 COUL_B = "#E09F3E"
 
 st.set_page_config(page_title="Scout flou", page_icon="", layout="wide")
@@ -205,7 +221,7 @@ def base():
 
 
 def nettoyer(j):
-    return {k: min(max(float(j[k]), variables[k]["min"]), variables[k]["max"]) for k in m.BRUTES}
+    return {k: min(max(m._valeur(j, k, variables), variables[k]["min"]), variables[k]["max"]) for k in m.BRUTES}
 
 
 def analyser(j):
@@ -821,6 +837,7 @@ elif page == "Analyse":
 elif page == "Variables":
     hero("Variables", "Réglez ce que veulent dire faible, moyen et fort pour chaque mesure.")
     montrer_flash()
+    formulaire_ajout(variables, regles)
     noms_v = {"vitesse_max": "Vitesse maximale", "acc_0_5": "Accélération 0-5 m", "acc_0_10": "Accélération 0-10 m",
               "vitesse_chgt": "Changement de direction", "distance_dep": "Distance de déplacement",
               "temps_reaction": "Temps de réaction", "dribble": "Dribble", "agilite": "Agilité (calculée)",
@@ -837,9 +854,9 @@ elif page == "Variables":
         "acceleration": "Variable calculée par le SIF Accélération à partir de l'accélération sur 5 m et sur 10 m.",
         "niveau": "Le résultat final sur 100, découpé en 6 termes : niveau 1 (très faible) à niveau 6 (élite). C'est ici que se trouvent les niveaux."}
     coul_v = ["#163B32", "#5E9E6B", "#B7D96C", "#8FA39A", "#2F6B57", "#C9D3CE"]
-    nom_v = st.selectbox("Variable", list(variables), format_func=lambda k: noms_v.get(k, k), key="v_nom")
+    nom_v = st.selectbox("Variable", list(variables), format_func=lambda k: noms_v.get(k, m.libelle(k)), key="v_nom")
     var_v = variables[nom_v]
-    st.markdown(f"<div class='lecture'><b>{noms_v.get(nom_v, nom_v)}</b> ({var_v['unite']}, de {var_v['min']:g} à "
+    st.markdown(f"<div class='lecture'><b>{noms_v.get(nom_v, m.libelle(nom_v))}</b> ({var_v['unite']}, de {var_v['min']:g} à "
                 f"{var_v['max']:g}) : {desc_v.get(nom_v, '')}</div>", unsafe_allow_html=True)
     usages, est_brute = o.usages_variable(nom_v, regles, m.SIFS, m.BRUTES)
     if usages:
@@ -917,7 +934,7 @@ elif page == "Variables":
                     raisons.append(f"sortie du SIF {u['sif']} (toutes ses {u['regles']} règles)" if u["role"] == "sortie"
                                    else f"utilisée par {u['regles']} règle(s) du SIF {u['sif']}")
                 blocs = o.regles_avec_variable(nom_v, regles, m.SIFS)
-                st.error(f"Impossible de supprimer « {noms_v.get(nom_v, nom_v)} » : " + " ; ".join(raisons) + "."
+                st.error(f"Impossible de supprimer « {noms_v.get(nom_v, m.libelle(nom_v))} » : " + " ; ".join(raisons) + "."
                          + ("\n\n" + "\n".join(f"- SIF {s}, règle n°{i} : {p}" for s, i, p in blocs[:6]) if blocs else "")
                          + (f"\n- … et {len(blocs) - 6} autres" if len(blocs) > 6 else ""))
             else:

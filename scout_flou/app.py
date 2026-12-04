@@ -3,6 +3,7 @@ import pandas as pd
 import streamlit as st
 import matplotlib.pyplot as plt
 import moteur as m
+from ajout_variable import formulaire_ajout
 
 import base64
 from pathlib import Path
