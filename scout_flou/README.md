@@ -142,9 +142,4 @@ scout_flou/
 Fichiers créés automatiquement dans `data/` (à ajouter au `.gitignore` si besoin) :
 `variables_avant_calibrage.json` (sauvegarde avant calibrage) et `regles_avant_import.json` (sauvegarde avant import de règles).
 
-## Limites et pistes d'amélioration
 
-- Les variables et les trois SIF sont définis dans `moteur.py` : ajouter une variable demande de modifier ce fichier.
-- Les données fournies sont fictives ; les plages et les règles doivent être validées par un expert du poste.
-- Pistes : validation du modèle face à des niveaux d'experts, comparaison avec une moyenne pondérée,
-  joueurs similaires, export PDF de la fiche, autres postes avec leurs propres règles.
