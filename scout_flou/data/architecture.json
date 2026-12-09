@@ -11,7 +11,8 @@
   "acceleration": {
    "entrees": [
     "acc_0_5",
-    "acc_0_10"
+    "acc_0_10",
+    "test"
    ],
    "sortie": "acceleration"
   },
@@ -32,6 +33,7 @@
   "vitesse_chgt",
   "distance_dep",
   "temps_reaction",
-  "dribble"
+  "dribble",
+  "test"
  ]
 }

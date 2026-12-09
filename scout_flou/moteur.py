@@ -1,5 +1,4 @@
-"""Moteur flou (Mamdani) : variables, règles et SIF chaînés. L'architecture (quelles variables entrent dans
-quel SIF) est dynamique : elle est lue dans data/architecture.json si ce fichier existe."""
+
 import copy
 import json
 import re
@@ -9,7 +8,7 @@ import numpy as np
 DATA = Path(__file__).parent / "data"
 ARCHI = DATA / "architecture.json"
 
-# Architecture de départ (utilisée tant qu'aucune variable n'a été ajoutée ou retirée)
+# Architecture de départ 
 _SIFS_DEFAUT = {
     "agilite": {"entrees": ["vitesse_chgt", "distance_dep", "temps_reaction"], "sortie": "agilite"},
     "acceleration": {"entrees": ["acc_0_5", "acc_0_10"], "sortie": "acceleration"},
@@ -17,8 +16,7 @@ _SIFS_DEFAUT = {
 }
 _BRUTES_DEFAUT = ["vitesse_max", "acc_0_5", "acc_0_10", "vitesse_chgt", "distance_dep", "temps_reaction", "dribble"]
 
-SIFS, BRUTES = {}, []   # modifiés EN PLACE : app.py (m.SIFS, m.BRUTES) voit tout changement sans rechargement
-
+SIFS, BRUTES = {}, []   
 
 def charger_architecture():
     if ARCHI.exists():
@@ -57,8 +55,6 @@ def libelle(nom):
 # ---------------------------------------------------------------- ajout / retrait dynamique de variables
 def ajouter_variable(variables, nom, libelle_, unite, vmin, vmax, reperes, sif,
                      noms_termes=("faible", "moyen", "fort"), valeur_defaut=None):
-    """Ajoute une mesure : courbes (3 trapèzes bâtis sur 4 points repères), entrée du SIF `sif`, colonne du CSV.
-    `variables` est modifié en place. Lève ValueError si les paramètres sont invalides."""
     nom = nom.strip()
     if not re.fullmatch(r"[a-z][a-z0-9_]*", nom):
         raise ValueError("Nom technique : minuscules, chiffres et _ seulement, commençant par une lettre.")
@@ -79,7 +75,7 @@ def ajouter_variable(variables, nom, libelle_, unite, vmin, vmax, reperes, sif,
     sauver("variables.json", variables)
     sauver_architecture()
     csv = DATA / "joueurs.csv"
-    if csv.exists():                        # colonne ajoutée aux joueurs existants (valeur à corriger ensuite)
+    if csv.exists():                        
         import pandas as pd
         df = pd.read_csv(csv)
         if nom not in df.columns:
