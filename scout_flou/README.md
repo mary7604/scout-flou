@@ -139,7 +139,6 @@ scout_flou/
 └── assets/photos/      # photos locales ; auto/ = photos Wikipédia mises en cache
 ```
 
-Fichiers créés automatiquement dans `data/` (à ajouter au `.gitignore` si besoin) :
-`variables_avant_calibrage.json` (sauvegarde avant calibrage) et `regles_avant_import.json` (sauvegarde avant import de règles).
+
 
 
